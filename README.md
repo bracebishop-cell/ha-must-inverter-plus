@@ -13,6 +13,7 @@ MUST Inverter Plus uses its own integration domain, **`must_inverter_plus`**, an
 - **Existing `must_inverter` config entries do not carry over.** MUST Inverter Plus is a separate integration, so you must add it fresh: **Settings → Devices & services → Add integration → MUST Inverter Plus**.
 - Because it is a new integration, **entity IDs will change** compared with the `must_inverter` entities. Update any dashboards, automations, scripts or history-based cards that use the old entity IDs.
 - Both integrations poll the same inverter if you point them at the same serial port or Modbus gateway. Most USB/RS485 adapters and Wi-Fi dongles only allow one connection at a time, so running both against one inverter at once can cause read errors. Disable or remove one of them if you see communication errors.
+- If you see connection or read errors, it is recommended to disable or remove the upstream integration's config entry for the same inverter.
 
 ## ⚠️ Breaking change in v1.0.0
 
