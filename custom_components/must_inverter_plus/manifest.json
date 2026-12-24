@@ -1,6 +1,9 @@
 {
   "domain": "must_inverter_plus",
   "name": "MUST Inverter Plus",
+  "categories": [
+    "energy.solar_batteries"
+  ],
   "codeowners": [
     "@mukaschultze",
     "@bracebishop-cell"
