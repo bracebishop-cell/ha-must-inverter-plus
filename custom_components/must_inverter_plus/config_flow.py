@@ -128,14 +128,13 @@ OPTIONS_FLOW: Mapping[str, SchemaFlowStep] = {
 
 
 class MustInverterConfigFlow(SchemaConfigFlowHandler, domain=DOMAIN):
-    """Handle a config flow for Must Inverter."""
+    """Handle a config flow for MUST Inverter Plus."""
 
     config_flow = CONFIG_FLOW
     options_flow = OPTIONS_FLOW
 
     def async_config_entry_title(self, options: Mapping[str, Any]) -> str:
         """Return config entry title."""
-        # return f"Must Inverter"
         mode = options.get(CONF_MODE)
 
         if mode == "serial":

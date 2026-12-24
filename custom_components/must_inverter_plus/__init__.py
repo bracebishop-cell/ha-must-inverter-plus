@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from pymodbus.client import AsyncModbusSerialClient, AsyncModbusTcpClient, AsyncModbusUdpClient
@@ -75,6 +76,8 @@ PLATFORMS = [
 ]
 _LOGGER = logging.getLogger(__name__)
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 
 async def async_setup(hass, config):
     hass.data[DOMAIN] = {}
@@ -82,7 +85,7 @@ async def async_setup(hass, config):
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up the must inverter component."""
+    """Set up the MUST Inverter Plus component."""
     inverter = None
 
     try:
@@ -103,7 +106,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         model = inverter.model
         sensors = get_sensors_for_model(model)
-        _LOGGER.debug("Setting up Must Inverter with model: %s", model)
+        _LOGGER.debug("Setting up MUST Inverter Plus with model: %s", model)
 
         # Store sensors to be used by platforms
         hass.data[DOMAIN][entry.entry_id] = {"inverter": inverter, "sensors": sensors}
@@ -219,7 +222,7 @@ class MustInverter:
         self.data = {}
 
     @callback
-    def async_add_must_inverter_sensor(self, update_callback, key=None):
+    def async_add_must_inverter_plus_sensor(self, update_callback, key=None):
         # This is the first sensor, set up interval.
         if not self._callbacks:
             self._unsub_interval_method = async_track_time_interval(
@@ -229,7 +232,7 @@ class MustInverter:
         self._callbacks.append((update_callback, key))
 
     @callback
-    def async_remove_must_inverter_sensor(self, update_callback):
+    def async_remove_must_inverter_plus_sensor(self, update_callback):
         self._callbacks[:] = [callback for callback in self._callbacks if callback[0] != update_callback]
 
         if not self._callbacks:
@@ -342,7 +345,11 @@ class MustInverter:
 
     @property
     def name(self):
-        return self._entry.options.get(CONF_NAME, self.data.get("InverterMachineType", self.model))
+        # Prefix the default device name so entity IDs stay distinct from the
+        # upstream integration when both talk to the same inverter.
+        return self._entry.options.get(
+            CONF_NAME, f"MUST Inverter Plus {self.data.get('InverterMachineType', self.model)}"
+        )
 
     @property
     def model(self):

@@ -10,7 +10,7 @@ from pathlib import Path
 from time import monotonic
 
 
-ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter"
+ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter_plus"
 
 
 def isolated_inverter():
@@ -25,7 +25,7 @@ def isolated_inverter():
     module = ast.fix_missing_locations(ast.Module(body=[ast.ClassDef(name="MustInverter", bases=[], keywords=[], body=methods, decorator_list=[])], type_ignores=[]))
     namespace = {
         "asyncio": asyncio, "datetime": datetime, "timedelta": timedelta,
-        "timezone": timezone, "monotonic": monotonic, "DOMAIN": "must_inverter",
+        "timezone": timezone, "monotonic": monotonic, "DOMAIN": "must_inverter_plus",
         "MODEL_PH1100": "PH1100", "_LOGGER": logging.getLogger("test.incremental_publish"),
         "convert_realtime_partArr6": lambda values: {"PLoad": 4200, "LoadPercent": 95},
         "convert_realtime_battery": lambda values: {"PBatt": 1200},
@@ -109,7 +109,7 @@ class IncrementalPublishTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(inverter._overload_active)
             self.assertIsNotNone(inverter._last_successful_load_poll)
             self.assertIsNotNone(inverter._last_successful_load_poll.tzinfo)
-            self.assertEqual(inverter.events[0][0], "must_inverter_overload_detected")
+            self.assertEqual(inverter.events[0][0], "must_inverter_plus_overload_detected")
             self.assertEqual(inverter.events[0][1]["load_power"], 4200)
         finally:
             inverter._client.release_battery.set()

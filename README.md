@@ -1,17 +1,22 @@
-# MUST Inverter (Custom)
+# MUST Inverter Plus
 
-Brace Bishop's custom version of the [MUST inverter Home Assistant integration](https://github.com/mukaschultze/ha-must-inverter) by [mukaschultze](https://github.com/mukaschultze). It talks to MUST hybrid inverters locally over Modbus (serial/RS485, TCP or UDP) and runs fully local-first, with no cloud.
+**MUST Inverter Plus** is Brace Bishop's independent Home Assistant integration for MUST hybrid inverters. It is based on the [MUST inverter Home Assistant integration](https://github.com/mukaschultze/ha-must-inverter) by [mukaschultze](https://github.com/mukaschultze). It talks to MUST hybrid inverters locally over Modbus (serial/RS485, TCP or UDP) and runs fully local-first, with no cloud.
 
 This repository is packaged for installation through **Marketplace** as a custom repository.
 
-## ⚠️ Same domain as upstream: `must_inverter`
+## ✅ Works alongside the upstream integration
 
-This custom version uses the **same integration domain, `must_inverter`**, as the upstream integration from mukaschultze/ha-must-inverter.
+MUST Inverter Plus uses its own integration domain, **`must_inverter_plus`**, and lives in its own folder, `custom_components/must_inverter_plus`.
 
-- You **cannot install both at the same time**. Home Assistant loads only one `custom_components/must_inverter` folder.
-- If you already have the upstream integration installed, **remove it first** (Marketplace → MUST Inverter → Remove, or delete `custom_components/must_inverter`), then restart Home Assistant before installing this one.
-- Your existing MUST inverter config entries, entities and history **carry over**, because the domain and entity setup stay the same. You do not need to set the inverter up again.
-- If you switch back to upstream later, remove this version first in the same way.
+- It **can be installed alongside** the upstream integration from mukaschultze/ha-must-inverter (domain `must_inverter`). The two do not share a folder, domain, devices or entities.
+- Its unique IDs, device identifiers, event name (`must_inverter_plus_overload_detected`) and default device name ("MUST Inverter Plus …") are distinct from upstream, so its entities get their own entity IDs.
+- **Existing `must_inverter` config entries do not carry over.** MUST Inverter Plus is a separate integration, so you must add it fresh: **Settings → Devices & services → Add integration → MUST Inverter Plus**.
+- Because it is a new integration, **entity IDs will change** compared with the `must_inverter` entities. Update any dashboards, automations, scripts or history-based cards that use the old entity IDs.
+- Both integrations poll the same inverter if you point them at the same serial port or Modbus gateway. Most USB/RS485 adapters and Wi-Fi dongles only allow one connection at a time, so running both against one inverter at once can cause read errors. Disable or remove one of them if you see communication errors.
+
+## ⚠️ Breaking change in v1.0.0
+
+Earlier versions of this repository (v0.3.0, "MUST Inverter (Custom)") used the upstream domain `must_inverter`. v1.0.0 renames the domain to `must_inverter_plus`. If you installed v0.3.0, remove it, install MUST Inverter Plus, and add the integration fresh. Its entity IDs will be different.
 
 ## ⚠️ Safety note
 
@@ -20,15 +25,15 @@ This custom version uses the **same integration domain, `must_inverter`**, as th
 ## Install with Marketplace
 
 1. Open **Marketplace**, then the **three dots** menu (top right), then **Custom repositories**.
-2. Paste the repository URL: `https://github.com/bracebishop-cell/ha-must-inverter-custom`
+2. Paste the repository URL: `https://github.com/bracebishop-cell/ha-must-inverter-plus`
 3. Choose type **Integration** and click **Add**.
-4. Find **MUST Inverter (Custom)** in Marketplace and click **Download**.
+4. Find **MUST Inverter Plus** in Marketplace and click **Download**.
 5. **Restart** Home Assistant.
-6. Go to **Settings → Devices & services → Add integration**, search for **Must Inverter**, and configure it (skip this if your existing config entry carried over).
+6. Go to **Settings → Devices & services → Add integration**, search for **MUST Inverter Plus**, and configure it.
 
 ### Manual install
 
-Copy the folder `custom_components/must_inverter` from this repository into the `custom_components` folder of your Home Assistant configuration directory, then restart Home Assistant.
+Copy the folder `custom_components/must_inverter_plus` from this repository into the `custom_components` folder of your Home Assistant configuration directory, then restart Home Assistant and add **MUST Inverter Plus** under **Settings → Devices & services → Add integration**.
 
 ## Development
 

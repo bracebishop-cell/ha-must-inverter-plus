@@ -15,19 +15,19 @@ from pathlib import Path
 
 def _load_mapper():
     """Load mapper.py with only the constants it needs."""
-    root = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter"
-    package = types.ModuleType("must_inverter")
+    root = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter_plus"
+    package = types.ModuleType("must_inverter_plus")
     package.__path__ = []
-    sys.modules["must_inverter"] = package
+    sys.modules["must_inverter_plus"] = package
 
-    const = types.ModuleType("must_inverter.const")
+    const = types.ModuleType("must_inverter_plus.const")
     const.INVERTER_ERROR = [None] * 64
     const.INVERTER_WARNING = [None] * 64
     const.CHARGER_ERROR = [None] * 64
     const.CHARGER_WARNING = [None] * 64
-    sys.modules["must_inverter.const"] = const
+    sys.modules["must_inverter_plus.const"] = const
 
-    spec = importlib.util.spec_from_file_location("must_inverter.mapper", root / "mapper.py")
+    spec = importlib.util.spec_from_file_location("must_inverter_plus.mapper", root / "mapper.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

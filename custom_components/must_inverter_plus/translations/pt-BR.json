@@ -1,10 +1,10 @@
 {
-  "title": "Inversor Must Solar",
+  "title": "MUST Inverter Plus",
   "config": {
     "step": {
       "common": {
         "title": "Configurações básicas",
-        "description": "Configure sua integração Must Inverter.",
+        "description": "Configure sua integração MUST Inverter Plus.",
         "data": {
           "name": "Nome",
           "model": "Modelo",
@@ -74,7 +74,7 @@
     "step": {
       "common": {
         "title": "Configurações básicas",
-        "description": "Configure sua integração Must Inverter.",
+        "description": "Configure sua integração MUST Inverter Plus.",
         "data": {
           "name": "Nome",
           "model": "Modelo",

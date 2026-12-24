@@ -13,7 +13,7 @@ _LOGGER = logging.getLogger(__name__)
 class RegisterMonitor:
     def __init__(self, hass):
         self.hass = hass
-        self.log_file = os.path.join(hass.config.config_dir, "must_inverter_registers.csv")
+        self.log_file = os.path.join(hass.config.config_dir, "must_inverter_plus_registers.csv")
         self._lock = asyncio.Lock()  # Add lock for thread safety
         self._running = True  # Add running flag
 

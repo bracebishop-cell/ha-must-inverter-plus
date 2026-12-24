@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter"
+ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter_plus"
 TEXT_KEYS = (
     "ChargerErrorMessage", "ChargerWarningMessage", "InverterErrorMessage",
     "InverterWarningMessage", "InverterMachineType", "InverterHardwareVersion",
@@ -47,7 +47,7 @@ def load_sensor_platform():
     ha_const.UnitOfEnergy = types.SimpleNamespace(KILO_WATT_HOUR="kWh")
     ha_const.UnitOfTime = types.SimpleNamespace(MILLISECONDS="ms")
     ha_core.callback = lambda function: function
-    integration_const.DOMAIN = "must_inverter"
+    integration_const.DOMAIN = "must_inverter_plus"
     integration_const.OPTIONS = {"WorkState": ["poweron", "selftest", "offgrid"]}
     integration_const.Sensor = object
     integration_init.MustInverter = object
@@ -120,8 +120,8 @@ class SensorSubscriptionTest(unittest.IsolatedAsyncioTestCase):
             with self.subTest(diagnostic=diagnostic):
                 subscriptions = []
                 inverter = types.SimpleNamespace(data={"InverterSerialNumber": 123})
-                inverter.async_add_must_inverter_sensor = lambda cb, key: subscriptions.append((cb, key))
-                inverter.async_remove_must_inverter_sensor = lambda cb: subscriptions.remove(
+                inverter.async_add_must_inverter_plus_sensor = lambda cb, key: subscriptions.append((cb, key))
+                inverter.async_remove_must_inverter_plus_sensor = lambda cb: subscriptions.remove(
                     next(item for item in subscriptions if item[0] == cb)
                 )
                 if diagnostic:

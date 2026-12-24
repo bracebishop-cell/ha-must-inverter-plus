@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter"
+ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter_plus"
 
 
 def make_isolated_package():
@@ -48,7 +48,7 @@ class PollClockTest(unittest.IsolatedAsyncioTestCase):
         ha_const = types.ModuleType("homeassistant.const")
         ha_const.Platform = types.SimpleNamespace(TIME="time")
         integration_const = types.ModuleType(f"{package.__name__}.const")
-        integration_const.DOMAIN = "must_inverter"
+        integration_const.DOMAIN = "must_inverter_plus"
         integration_const.Sensor = type("Sensor", (), {})
 
         modules = {

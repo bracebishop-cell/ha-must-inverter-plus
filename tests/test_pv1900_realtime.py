@@ -11,7 +11,7 @@ from pathlib import Path
 from time import monotonic
 
 
-ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter"
+ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "must_inverter_plus"
 
 
 def load_mapper():
