@@ -1,3 +1,5 @@
+<img src="custom_components/must_inverter_plus/brand/icon.png" alt="MUST Inverter Plus icon" width="96">
+
 # MUST Inverter Plus
 
 **MUST Inverter Plus** is Brace Bishop's independent Home Assistant integration for MUST hybrid inverters. It is based on the [MUST inverter Home Assistant integration](https://github.com/mukaschultze/ha-must-inverter) by [mukaschultze](https://github.com/mukaschultze). It talks to MUST hybrid inverters locally over Modbus (serial/RS485, TCP or UDP) and runs fully local-first, with no cloud.
