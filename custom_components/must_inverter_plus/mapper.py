@@ -476,3 +476,13 @@ def convert_ph1100_realtime(partArr4):
     ):
         result[name] = int16(index, partArr4)
     return result
+
+
+def convert_bridge_identity(values):
+    """Read only the six model, serial and version words."""
+    return {
+        "InverterMachineType": model(20000, values),
+        "InverterSerialNumber": serial(20002, values),
+        "InverterHardwareVersion": version(20004, values),
+        "InverterSoftwareVersion": version(20005, values),
+    }

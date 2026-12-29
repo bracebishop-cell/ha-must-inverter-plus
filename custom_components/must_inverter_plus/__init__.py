@@ -54,6 +54,7 @@ from .mapper import (
     convert_partArr2,
     convert_partArr3,
     convert_partArr4,
+    convert_bridge_identity,
     convert_partArr5,
     convert_partArr6,
     convert_realtime_partArr6,
@@ -77,6 +78,23 @@ PLATFORMS = [
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+def _bridge(entry):
+    """Select the PV1900 bridge without changing serial or UDP connections."""
+    options = entry.options
+    if options.get(CONF_MODE) != "tcp":
+        return False
+    profile = options.get("tcp_profile", "auto")
+    if profile != "auto":
+        return profile == "bridge"
+    return str(options.get(CONF_PORT)) == "1502" and options.get(
+        CONF_MODEL, "autodetect"
+    ) in (MODEL_PV1900, "autodetect", None)
+
+
+def _platforms(entry):
+    return [Platform.SENSOR, Platform.BINARY_SENSOR] if _bridge(entry) else PLATFORMS
 
 
 async def async_setup(hass, config):
@@ -106,12 +124,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         model = inverter.model
         sensors = get_sensors_for_model(model)
+        if inverter._bridge_mode:
+            sensors = [
+                item for item in sensors
+                if not (10101 <= item.address <= 10124
+                        or 20006 <= item.address <= 20214)
+            ]
         _LOGGER.debug("Setting up MUST Inverter Plus with model: %s", model)
 
         # Store sensors to be used by platforms
-        hass.data[DOMAIN][entry.entry_id] = {"inverter": inverter, "sensors": sensors}
+        hass.data[DOMAIN][entry.entry_id] = {"inverter": inverter, "sensors": sensors, "platforms": _platforms(entry)}
 
-        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await hass.config_entries.async_forward_entry_setups(entry, _platforms(entry))
 
         # Removing register monitor as we've found all needed registers
         # If you need to add it back, uncomment the following lines and set the ranges to scan in register_monitor.py
@@ -148,7 +172,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, hass.data[DOMAIN][entry.entry_id]["platforms"])
 
     if unload_ok:
         # Cancel the monitor task
@@ -172,6 +196,7 @@ class MustInverter:
         self._hass = hass
         self._callbacks = []
         self._entry = entry
+        self._bridge_mode = _bridge(entry)
         # Check both data and options
 
         common = {
@@ -353,6 +378,8 @@ class MustInverter:
 
     @property
     def model(self):
+        if self._bridge_mode:
+            return MODEL_PV1900
         from_config = self._entry.options.get(CONF_MODEL)
         detected = self.data.get("InverterMachineType")
 
@@ -395,6 +422,8 @@ class MustInverter:
         return result
 
     async def write_modbus_data(self, address, value):
+        if self._bridge_mode:
+            return False
         if not await self._check_and_reopen():
             _LOGGER.error("not connected, refusing write to register %s", address)
             return False
@@ -435,65 +464,84 @@ class MustInverter:
 
     async def _read_modbus_data(self, full_refresh):
 
-        # Reading all the control messages at once (ranges 20016-20100 and/or
-        # 10009-10100 are problematic) causes the inverter to shut down
-        # immediately and the charger stops working afterwards (all registers
-        # return zeroes). Requires the grid/batteries/PV to be disconnected and
-        # the inverter restarted for it to come back online.
-        if self.model == MODEL_PH1100:
-            full_register_addresses = [
-                (10102, 10119, convert_ph1100_partArr1),  # Charger Control Messages
-                (15104, 15119, convert_ph1100_partArr2),  # Charger Display Messages
-                (20001, 20003, convert_ph1100_partArr3),  # Inverter Control Messages
-                (25225, 25339, convert_ph1100_partArr4),  # Inverter Display Messages
-            ]
-        else:
-            # Base register ranges for all models
-            full_register_addresses = [
-                # (10000, 10008, convert_partArr1), # Charger Control Messages
-                (10101, 10124, convert_partArr2),  # Charger Control Messages
-                (15201, 15221, convert_partArr3),  # Charger Display Messages
-                (20000, 20016, convert_partArr4),  # Inverter Control Messages
-                (20101, 20214, convert_partArr5),  # Inverter Control Messages
-                (25201, 25279, convert_partArr6),  # Inverter Display Messages
-            ]
+        if self._bridge_mode:
+            if full_refresh:
+                registers_addresses = [
+                    (20000, 20005, convert_bridge_identity),
+                    (15201, 15221, convert_partArr3),
+                    (25201, 25279, convert_partArr6),
+                    (113, 114, convert_battery_status),
+                    (15207, 15208, convert_pv_data),
+                    (16205, 16208, convert_pv_data),
+                ]
+            else:
+                registers_addresses = [
+                    (25201, 25226, convert_realtime_partArr6),
+                    (25273, 25274, convert_realtime_battery),
+                    (15205, 15208, convert_pv1900_realtime_charger),
+                    (16205, 16208, convert_pv1900_realtime_pv2),
+                ]
 
-            # Add PV19-specific register ranges if needed
-            # Keep register ranges for pv separate to not overload the inverter
-            if self.has_extra_registers:
-                full_register_addresses.extend(
-                    [
-                        (113, 114, convert_battery_status),  # Battery Status (SoC, SoH)
-                        (15207, 15208, convert_pv_data),  # PV1 Data (Current, Power)
-                        (16205, 16208, convert_pv_data),  # PV2 Data (Voltage, Current, Power)
-                    ]
-                )
-
-        if full_refresh:
-            registers_addresses = full_register_addresses
-        elif self.model == MODEL_PH1100:
-            # These display registers contain the values used for live energy-flow
-            # dashboards. Configuration and cumulative energy values stay on the
-            # slower full refresh.
-            registers_addresses = [
-                (15104, 15119, convert_ph1100_partArr2),
-                (25225, 25287, convert_ph1100_realtime),
-            ]
         else:
-            # Read the power-flow blocks first, then the requested PV1900 solar
-            # and charger-side battery values. Configuration and cumulative
-            # values remain on the full refresh.
-            registers_addresses = [
-                (25201, 25226, convert_realtime_partArr6),
-                (25273, 25274, convert_realtime_battery),
-            ]
-            if self.has_extra_registers:
-                registers_addresses.extend(
-                    [
-                        (15205, 15208, convert_pv1900_realtime_charger),
-                        (16205, 16208, convert_pv1900_realtime_pv2),
-                    ]
-                )
+            # Reading all the control messages at once (ranges 20016-20100 and/or
+            # 10009-10100 are problematic) causes the inverter to shut down
+            # immediately and the charger stops working afterwards (all registers
+            # return zeroes). Requires the grid/batteries/PV to be disconnected and
+            # the inverter restarted for it to come back online.
+            if self.model == MODEL_PH1100:
+                full_register_addresses = [
+                    (10102, 10119, convert_ph1100_partArr1),  # Charger Control Messages
+                    (15104, 15119, convert_ph1100_partArr2),  # Charger Display Messages
+                    (20001, 20003, convert_ph1100_partArr3),  # Inverter Control Messages
+                    (25225, 25339, convert_ph1100_partArr4),  # Inverter Display Messages
+                ]
+            else:
+                # Base register ranges for all models
+                full_register_addresses = [
+                    # (10000, 10008, convert_partArr1), # Charger Control Messages
+                    (10101, 10124, convert_partArr2),  # Charger Control Messages
+                    (15201, 15221, convert_partArr3),  # Charger Display Messages
+                    (20000, 20016, convert_partArr4),  # Inverter Control Messages
+                    (20101, 20214, convert_partArr5),  # Inverter Control Messages
+                    (25201, 25279, convert_partArr6),  # Inverter Display Messages
+                ]
+
+                # Add PV19-specific register ranges if needed
+                # Keep register ranges for pv separate to not overload the inverter
+                if self.has_extra_registers:
+                    full_register_addresses.extend(
+                        [
+                            (113, 114, convert_battery_status),  # Battery Status (SoC, SoH)
+                            (15207, 15208, convert_pv_data),  # PV1 Data (Current, Power)
+                            (16205, 16208, convert_pv_data),  # PV2 Data (Voltage, Current, Power)
+                        ]
+                    )
+
+            if full_refresh:
+                registers_addresses = full_register_addresses
+            elif self.model == MODEL_PH1100:
+                # These display registers contain the values used for live energy-flow
+                # dashboards. Configuration and cumulative energy values stay on the
+                # slower full refresh.
+                registers_addresses = [
+                    (15104, 15119, convert_ph1100_partArr2),
+                    (25225, 25287, convert_ph1100_realtime),
+                ]
+            else:
+                # Read the power-flow blocks first, then the requested PV1900 solar
+                # and charger-side battery values. Configuration and cumulative
+                # values remain on the full refresh.
+                registers_addresses = [
+                    (25201, 25226, convert_realtime_partArr6),
+                    (25273, 25274, convert_realtime_battery),
+                ]
+                if self.has_extra_registers:
+                    registers_addresses.extend(
+                        [
+                            (15205, 15208, convert_pv1900_realtime_charger),
+                            (16205, 16208, convert_pv1900_realtime_pv2),
+                        ]
+                    )
 
         read = {}
         updated_keys = set()
@@ -572,7 +620,7 @@ class MustInverter:
         serial_number = self.data.get("InverterSerialNumber")
 
         if serial_number is None:
-            # The identification registers (20000-20016) couldn't be read, so the device can't be set up yet
+            # A verified identity is required before creating entities.
             _LOGGER.warning("inverter serial number could not be read, will retry")
             return False, updated_keys, complete
 

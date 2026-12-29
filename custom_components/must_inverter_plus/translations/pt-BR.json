@@ -40,7 +40,8 @@
         "title": "TCP",
         "data": {
           "host": "Host",
-          "port": "Porta"
+          "port": "Porta",
+          "tcp_profile": "Perfil TCP"
         }
       },
       "udp": {
@@ -110,7 +111,8 @@
         "title": "TCP",
         "data": {
           "host": "Host",
-          "port": "Porta"
+          "port": "Porta",
+          "tcp_profile": "Perfil TCP"
         }
       },
       "udp": {
@@ -164,6 +166,13 @@
     }
   },
   "selector": {
+    "tcp_profile": {
+      "options": {
+        "auto": "Automático · ponte PV1900 na porta 1502",
+        "bridge": "MUST Bridge · PV1900 somente leitura",
+        "standard": "Modbus TCP"
+      }
+    },
     "model": {
       "options": {
         "autodetect": "Detecção automática",

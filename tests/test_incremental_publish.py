@@ -60,6 +60,7 @@ class FakeClient:
 class IncrementalPublishTest(unittest.IsolatedAsyncioTestCase):
     def make_inverter(self):
         inverter = isolated_inverter()
+        inverter._bridge_mode = False
         inverter.model = "PV1900"
         inverter.has_extra_registers = False
         inverter.data = {"InverterSerialNumber": 123}

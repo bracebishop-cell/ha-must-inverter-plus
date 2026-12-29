@@ -41,6 +41,7 @@ def inverter_for(client):
     exec(compile(module, str(ROOT / "__init__.py"), "exec"), namespace)
 
     class FakeInverter:
+        _bridge_mode = False
         _read_modbus_data = namespace["_read_modbus_data"]
         model = "pv1900"
         has_extra_registers = True
@@ -149,3 +150,42 @@ class PV1900RealtimeTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BridgeTest(unittest.IsolatedAsyncioTestCase):
+    async def test_bridge(self):
+        calls = []
+        class Client:
+            async def read_holding_registers(self, *, address, count, device_id):
+                calls.append((address,count))
+                values = {20000:0x5056,20001:1900,20002:1,20003:2}
+                return types.SimpleNamespace(isError=lambda:False, registers=[values.get(i,0) for i in range(address,address+count)])
+        inv=inverter_for(Client())
+        inv._bridge_mode=True
+        inv.data.clear()
+        for full in [True,False]:
+            ok,keys,complete=await inv._read_modbus_data(full)
+            self.assertTrue(ok and complete)
+        self.assertEqual(inv.data['InverterSerialNumber'],65538)
+        self.assertEqual(set(calls),{(20000,6),(15201,21),(25201,79),(113,2),(15207,2),(16205,4),(25201,26),(25273,2),(15205,4)})
+
+    async def test_bridge_detection_and_write_guard(self):
+        tree = ast.parse((ROOT / "__init__.py").read_text())
+        helper = next(n for n in tree.body if getattr(n, "name", "") == "_bridge")
+        write = next(n for n in ast.walk(tree) if getattr(n, "name", "") == "write_modbus_data")
+        ns = dict(CONF_MODE="mode", CONF_PORT="port", CONF_MODEL="model", MODEL_PV1900="pv1900")
+        exec(compile(ast.Module(body=[helper, write], type_ignores=[]), "bridge", "exec"), ns)
+        for mode, port, model, profile, expected in [
+            ("tcp", 1502, "pv1900", "auto", True),
+            ("tcp", "1502", "autodetect", "auto", True),
+            ("tcp", 1502, "pv1900", "standard", False),
+            ("tcp", 1502, "ph1100", "auto", False),
+            ("tcp", 502, "pv1900", "auto", False),
+            ("tcp", 502, "pv1900", "bridge", True),
+            ("serial", 1502, "pv1900", "bridge", False),
+            ("udp", 1502, "pv1900", "auto", False),
+        ]:
+            entry = types.SimpleNamespace(options=dict(mode=mode, port=port, model=model))
+            if profile != "auto":
+                entry.options["tcp_profile"] = profile
+            self.assertEqual(ns["_bridge"](entry), expected)
+        self.assertFalse(await ns["write_modbus_data"](types.SimpleNamespace(_bridge_mode=True), 0, 0))

@@ -53,6 +53,11 @@ TCP_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
         vol.Required(CONF_PORT, default=502): int,
+        vol.Required("tcp_profile", default="auto"): selector(
+            {"select": {"options": ["auto", "bridge", "standard"],
+                        "mode": SelectSelectorMode.DROPDOWN,
+                        "translation_key": "tcp_profile"}}
+        ),
     }
 )
 

@@ -6,6 +6,22 @@
 
 This repository is packaged for installation through **Marketplace** as a custom repository.
 
+## v1.0.4 · MUST Bridge for PV1900
+
+Use this version with the Windows MUST Bridge service v0.2.5–0.2.7. The Windows service owns the USB connection. Install the integration on Home Assistant, restart Home Assistant and keep the existing Plus entry. Only one program should poll the physical inverter.
+
+In **Settings → Devices & services → MUST Inverter Plus → Configure**, choose PV1900 and TCP. Use the Windows host's LAN address, port **1502**, and the same device ID as the service. Leave the TCP profile on **Automatic**. The Windows service is distributed separately.
+
+| TCP profile | Behaviour |
+| --- | --- |
+| Automatic | Selects Bridge on port 1502 for PV1900 and autodetect. Other ports and models use standard Modbus. |
+| MUST Bridge | Forces the PV1900 read-only profile, including on a forwarded port. |
+| Modbus TCP | Standard gateway behaviour. Select this for an ordinary gateway that also uses 1502. |
+
+**Upgrade impact:** Existing PV1900 and autodetect TCP entries on 1502 switch to monitoring only. Review automations that depend on control entities before upgrading. Serial and UDP settings are unchanged.
+
+Bridge mode reads identification words 20000–20005 and eight approved telemetry ranges. It skips charger settings, calibration and inverter controls, loads sensor and binary sensor platforms only, and refuses writes. On the Windows diagnostics page the six-word identity count should rise and the legacy 17-word count should stop increasing. Counters are cumulative. If USB timeouts continue, export the bridge log. This update corrects the request format and cannot restore a silent USB connection.
+
 ## ✅ Works alongside the upstream integration
 
 MUST Inverter Plus uses its own integration domain, **`must_inverter_plus`**, and lives in its own folder, `custom_components/must_inverter_plus`.
