@@ -1,0 +1,17 @@
+name: Publish MUST Inverter Plus v1.0.4
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-1.0.4.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'bracebishop-cell/ha-must-inverter-plus' && github.event.before == '318837557cbf7b061eb32bf8b063ba9cc5cf6296'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.4 --repo bracebishop-cell/ha-must-inverter-plus --target 318837557cbf7b061eb32bf8b063ba9cc5cf6296 --title 'MUST Inverter Plus v1.0.4' --notes 'PV1900 bridge compatibility for read-only monitoring. Automatic bridge selection for PV1900 or Auto on TCP port 1502. Select the standard gateway profile for a conventional gateway.'
