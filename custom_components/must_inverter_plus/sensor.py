@@ -109,12 +109,30 @@ class MustInverterSensor(SensorEntity):
         if self._inverter._bridge_mode:
             if self._inverter.identity and self._key in ("InverterSerialNumber", "InverterMachineType", "InverterHardwareVersion", "InverterSoftwareVersion"):
                 return {"identity_source": self._inverter.identity.status}
-            return self._inverter.health.details(self._key, self.native_value)
+            attrs = self._inverter.health.details(self._key, self.native_value)
+            attrs["cached"] = self._using_cache()
+            if self._key in TEXT_SENSOR_KEYS or self._attr_options is not None:
+                attrs.pop("cache_expires_utc", None)
+            return attrs
         return None
 
+    def _using_cache(self):
+        inv = self._inverter
+        return (
+            inv._bridge_mode
+            and not (inv.identity and inv.identity.conflict)
+            and self._key not in TEXT_SENSOR_KEYS
+            and self._attr_options is None
+            and isinstance(inv.data.get(self._key), (int, float))
+            and not isinstance(inv.data[self._key], bool)
+            and inv.health.can_display(self._key)
+        )
+
     @property
-    def available(self) -> dict[str, Any] | None:
-        return self._key in self._inverter.data and self._inverter.is_fresh(self._key)
+    def available(self) -> bool:
+        return self._key in self._inverter.data and (
+            self._inverter.is_fresh(self._key) or self._using_cache()
+        )
 
 
 class MustInverterDiagnosticSensor(SensorEntity):

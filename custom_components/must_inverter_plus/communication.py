@@ -1,6 +1,6 @@
 """Local read health. Timestamps describe receipt by HA, never USB acquisition."""
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from time import monotonic
 
 
@@ -8,6 +8,7 @@ class Communication:
     def __init__(self, logger, clock=monotonic):
         self.log = logger
         self.clock = clock
+        self.cache_seconds = 0
         self.results = deque(maxlen=100)
         self.failures = self.empty = self.clean = self.count = 0
         self.retry_at = self.summary_at = 0
@@ -74,7 +75,13 @@ class Communication:
         if now < deadline:
             return "fresh"
         age = now - start
-        return "delayed" if age < 60 else "stale" if age < 300 else "unavailable"
+        if age >= (self.cache_seconds or 300):
+            return "unavailable"
+        return "delayed" if age < 60 else "stale"
+
+    def can_display(self, key):
+        """Keep the original HA receipt time, even across repeated failures."""
+        return self.cache_seconds > 0 and self.state(key) in ("delayed", "stale")
 
     def changed(self):
         for key in self.receipts:
@@ -88,6 +95,9 @@ class Communication:
         info = {"freshness": status}
         if key in self.receipts:
             info["last_received_utc"] = self.receipts[key][2].isoformat()
+            if self.cache_seconds:
+                expires = self.receipts[key][2] + timedelta(seconds=self.cache_seconds)
+                info["cache_expires_utc"] = expires.isoformat()
             if status in ("delayed", "stale"):
                 info["last_known_value"] = value
         return info

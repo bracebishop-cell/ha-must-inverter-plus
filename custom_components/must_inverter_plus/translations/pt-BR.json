@@ -41,7 +41,11 @@
         "data": {
           "host": "Host",
           "port": "Porta",
-          "tcp_profile": "Perfil TCP"
+          "tcp_profile": "Perfil TCP",
+          "bridge_cache_minutes": "Cache de leituras da ponte (minutos)"
+        },
+        "data_description": {
+          "bridge_cache_minutes": "Mantém a última medição numérica visível após o recebimento. As automações também recebem valores em cache. Use 0 para exigir leituras recentes. Somente no modo MUST Bridge."
         }
       },
       "udp": {
@@ -112,7 +116,11 @@
         "data": {
           "host": "Host",
           "port": "Porta",
-          "tcp_profile": "Perfil TCP"
+          "tcp_profile": "Perfil TCP",
+          "bridge_cache_minutes": "Cache de leituras da ponte (minutos)"
+        },
+        "data_description": {
+          "bridge_cache_minutes": "Mantém a última medição numérica visível após o recebimento. As automações também recebem valores em cache. Use 0 para exigir leituras recentes. Somente no modo MUST Bridge."
         }
       },
       "udp": {

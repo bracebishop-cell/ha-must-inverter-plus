@@ -41,7 +41,11 @@
         "data": {
           "host": "Host",
           "port": "Port",
-          "tcp_profile": "TCP profile"
+          "tcp_profile": "TCP profile",
+          "bridge_cache_minutes": "Bridge reading cache (minutes)"
+        },
+        "data_description": {
+          "bridge_cache_minutes": "Keeps the last numeric measurement visible for this many minutes after receipt. Cached values are also visible to automations. Use 0 for fresh readings only. Applies to MUST Bridge only."
         }
       },
       "udp": {
@@ -112,7 +116,11 @@
         "data": {
           "host": "Host",
           "port": "Port",
-          "tcp_profile": "TCP profile"
+          "tcp_profile": "TCP profile",
+          "bridge_cache_minutes": "Bridge reading cache (minutes)"
+        },
+        "data_description": {
+          "bridge_cache_minutes": "Keeps the last numeric measurement visible for this many minutes after receipt. Cached values are also visible to automations. Use 0 for fresh readings only. Applies to MUST Bridge only."
         }
       },
       "udp": {

@@ -53,6 +53,9 @@ TCP_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
         vol.Required(CONF_PORT, default=502): int,
+        vol.Required("bridge_cache_minutes", default=5): vol.All(
+            vol.Coerce(int), vol.Range(min=0, max=60)
+        ),
         vol.Required("tcp_profile", default="auto"): selector(
             {"select": {"options": ["auto", "bridge", "standard"],
                         "mode": SelectSelectorMode.DROPDOWN,
