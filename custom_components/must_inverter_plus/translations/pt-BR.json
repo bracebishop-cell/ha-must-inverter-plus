@@ -7,17 +7,11 @@
         "description": "Configure sua integração MUST Inverter Plus.",
         "data": {
           "name": "Nome",
-          "model": "Modelo",
-          "scan_interval": "Intervalo de varredura (segundos)",
-          "realtime_scan_interval": "Intervalo de diagnóstico de sobrecarga (segundos)",
           "overload_threshold": "Limite de sobrecarga (%)",
           "mode": "Tipo de conexão"
         },
         "data_description": {
           "name": "Deixe vazio para usar o modelo do inversor como nome.",
-          "model": "Deixe em detecção automática exceto se você não estiver vendo dados que deveriam estar disponíveis para o seu dispositivo.",
-          "scan_interval": "Intervalo em segundos para atualizar os dados do inversor.",
-          "realtime_scan_interval": "Com que frequência atualizar os valores ao vivo de carga, rede, inversor, bateria e energia solar do PV1900. Solicitações lentas ou com falha podem atrasar as atualizações; as outras entidades usam o intervalo de varredura.",
           "overload_threshold": "Cria um evento de sobrecarga e ativa o sensor binário de diagnóstico quando a carga atinge esta porcentagem.",
           "mode": "O tipo de conexão a ser usada para se comunicar com o inversor, geralmente via cabo USB incluso ou via TCP/UDP para conexões sem fio."
         }
@@ -63,14 +57,29 @@
           "timeout": "Timeout (segundos)",
           "retries": "Tentativas",
           "reconnect_delay": "Delay de reconexão (segundos)",
-          "reconnect_delay_max": "Delay máximo de reconexão (segundos)"
+          "reconnect_delay_max": "Delay máximo de reconexão (segundos)",
+          "model": "Modelo",
+          "scan_interval": "Intervalo de varredura (segundos)",
+          "realtime_scan_interval": "Intervalo de diagnóstico de sobrecarga (segundos)"
         },
         "data_description": {
           "device_id": "O ID do dispositivo Modbus (slave address) do inversor. O padrão é 4 (0x04). Use esta opção somente quando existirem mais de um inversor conectados à mesma porta serial (como nos casos de inversores em paralelo)",
           "timeout": "Tempo limite para conectar e receber dados.",
           "retries": "Número máximo de tentativas por solicitação.",
           "reconnect_delay": "Delay mínimo antes de reconectar. Defina como 0 para desativar a reconexão.",
-          "reconnect_delay_max": "Delay máximo antes de reconectar. O Pymodbus dobra o delay após cada tentativa de conexão mal-sucedida."
+          "reconnect_delay_max": "Delay máximo antes de reconectar. O Pymodbus dobra o delay após cada tentativa de conexão mal-sucedida.",
+          "model": "Deixe em detecção automática exceto se você não estiver vendo dados que deveriam estar disponíveis para o seu dispositivo.",
+          "scan_interval": "Intervalo em segundos para atualizar os dados do inversor.",
+          "realtime_scan_interval": "Com que frequência atualizar os valores ao vivo de carga, rede, inversor, bateria e energia solar do PV1900. Solicitações lentas ou com falha podem atrasar as atualizações; as outras entidades usam o intervalo de varredura."
+        }
+      },
+      "push": {
+        "title": "MUST Bridge",
+        "description": "Copie a chave no instalador do Bridge 0.5.0. Os últimos valores numéricos permanecem visíveis.",
+        "data": {
+          "host": "IPv4",
+          "push_port": "Porta",
+          "bridge_key": "Chave de pareamento"
         }
       }
     }
@@ -82,17 +91,11 @@
         "description": "Configure sua integração MUST Inverter Plus.",
         "data": {
           "name": "Nome",
-          "model": "Modelo",
-          "scan_interval": "Intervalo de varredura (segundos)",
-          "realtime_scan_interval": "Intervalo de diagnóstico de sobrecarga (segundos)",
           "overload_threshold": "Limite de sobrecarga (%)",
           "mode": "Tipo de conexão"
         },
         "data_description": {
           "name": "Deixe vazio para usar o modelo do inversor como nome.",
-          "model": "Deixe em detecção automática exceto se você não estiver vendo dados que deveriam estar disponíveis para o seu dispositivo.",
-          "scan_interval": "Intervalo em segundos para atualizar os dados do inversor.",
-          "realtime_scan_interval": "Com que frequência atualizar os valores ao vivo de carga, rede, inversor, bateria e energia solar do PV1900. Solicitações lentas ou com falha podem atrasar as atualizações; as outras entidades usam o intervalo de varredura.",
           "overload_threshold": "Cria um evento de sobrecarga e ativa o sensor binário de diagnóstico quando a carga atinge esta porcentagem.",
           "mode": "O tipo de conexão a ser usada para se comunicar com o inversor, geralmente via cabo USB incluso ou via TCP/UDP para conexões sem fio."
         }
@@ -138,14 +141,29 @@
           "timeout": "Timeout (segundos)",
           "retries": "Tentativas",
           "reconnect_delay": "Delay de reconexão (segundos)",
-          "reconnect_delay_max": "Delay máximo de reconexão (segundos)"
+          "reconnect_delay_max": "Delay máximo de reconexão (segundos)",
+          "model": "Modelo",
+          "scan_interval": "Intervalo de varredura (segundos)",
+          "realtime_scan_interval": "Intervalo de diagnóstico de sobrecarga (segundos)"
         },
         "data_description": {
           "device_id": "O ID do dispositivo Modbus (slave address) do inversor. O padrão é 4 (0x04). Use esta opção somente quando existirem mais de um inversor conectados à mesma porta serial (como nos casos de inversores em paralelo)",
           "timeout": "Tempo limite para conectar e receber dados.",
           "retries": "Número máximo de tentativas por solicitação.",
           "reconnect_delay": "Delay mínimo antes de reconectar. Defina como 0 para desativar a reconexão.",
-          "reconnect_delay_max": "Delay máximo antes de reconectar. O Pymodbus dobra o delay após cada tentativa de conexão mal-sucedida."
+          "reconnect_delay_max": "Delay máximo antes de reconectar. O Pymodbus dobra o delay após cada tentativa de conexão mal-sucedida.",
+          "model": "Deixe em detecção automática exceto se você não estiver vendo dados que deveriam estar disponíveis para o seu dispositivo.",
+          "scan_interval": "Intervalo em segundos para atualizar os dados do inversor.",
+          "realtime_scan_interval": "Com que frequência atualizar os valores ao vivo de carga, rede, inversor, bateria e energia solar do PV1900. Solicitações lentas ou com falha podem atrasar as atualizações; as outras entidades usam o intervalo de varredura."
+        }
+      },
+      "push": {
+        "title": "MUST Bridge",
+        "description": "Copie a chave no instalador do Bridge 0.5.0. Os últimos valores numéricos permanecem visíveis.",
+        "data": {
+          "host": "IPv4",
+          "push_port": "Porta",
+          "bridge_key": "Chave de pareamento"
         }
       }
     }
@@ -193,51 +211,122 @@
         "serial": "USB ou Serial",
         "tcp": "TCP",
         "tls": "TLS",
-        "udp": "UDP"
+        "udp": "UDP",
+        "push": "MUST Bridge (WebSocket)"
       }
     }
   },
   "entity": {
     "binary_sensor": {
-      "batteryrelay": { "name": "Relé da bateria" },
-      "pvrelay": { "name": "Relé PV" },
-      "inverterrelaystate": { "name": "Relé do inversor" },
-      "gridrelaystate": { "name": "Relé da rede" },
-      "loadrelaystate": { "name": "Relé da carga" },
-      "n_linerelaystate": { "name": "Relé do neutro" },
-      "dcrelaystate": { "name": "Relé DC" },
-      "earthrelaystate": { "name": "Relé de aterramento" }
+      "batteryrelay": {
+        "name": "Relé da bateria"
+      },
+      "pvrelay": {
+        "name": "Relé PV"
+      },
+      "inverterrelaystate": {
+        "name": "Relé do inversor"
+      },
+      "gridrelaystate": {
+        "name": "Relé da rede"
+      },
+      "loadrelaystate": {
+        "name": "Relé da carga"
+      },
+      "n_linerelaystate": {
+        "name": "Relé do neutro"
+      },
+      "dcrelaystate": {
+        "name": "Relé DC"
+      },
+      "earthrelaystate": {
+        "name": "Relé de aterramento"
+      }
     },
     "button": {
-      "removetheaccumulateddata": { "name": "Remover dados acumulados" },
-      "inverterremovetheaccumulateddata": { "name": "Remover dados acumulados (Inversor)" }
+      "removetheaccumulateddata": {
+        "name": "Remover dados acumulados"
+      },
+      "inverterremovetheaccumulateddata": {
+        "name": "Remover dados acumulados (Inversor)"
+      }
     },
     "number": {
-      "floatvoltage": { "name": "Tensão de flutuação" },
-      "absorptionvoltage": { "name": "Tensão de absorção" },
-      "batterylowvoltage": { "name": "Baixa tensão da bateria" },
-      "maxchargercurrent": { "name": "Corrente máxima de carregamento" },
-      "batteryah": { "name": "Capacidade da bateria (Ah)" },
-      "batteryequalizationvoltage": { "name": "Carga de equalização tensão" },
-      "batteryequalizationtime": { "name": "Carga de equalização tempo" },
-      "batteryequalizationtimeout": { "name": "Carga de equalização timeout" },
-      "batteryequalizationinterval": { "name": "Carga de equalização intervalo" },
-      "inverterbatteryvoltagec": { "name": "Calibração tensão da bateria (Inversor)" },
-      "invertervoltagec": { "name": "Calibração tensão do inversor" },
-      "gridvoltagec": { "name": "Calibração tensão da rede" },
-      "busvoltagec": { "name": "Calibração tensão do barramento" },
-      "controlcurrentc": { "name": "Calibração corrente de controle" },
-      "invertercurrentc": { "name": "Calibração corrente do inversor" },
-      "gridcurrentc": { "name": "Calibração corrente da rede" },
-      "loadcurrentc": { "name": "Calibração corrente da carga" },
-      "inverteroutputvoltageset": { "name": "Tensão de saída do inversor" },
-      "inverteroutputfrequencyset": { "name": "Frequência de saída do inversor" },
-      "invertermaxdischargercurrent": { "name": "Corrente de descarga máxima do inversor" },
-      "batterystopdischargingvoltage": { "name": "Tensão de parada de descarga da bateria" },
-      "batterystopchargingvoltage": { "name": "Tensão de parada de carga da bateria" },
-      "gridmaxchargercurrentset": { "name": "Corrente máxima de carregamento pela rede" },
-      "inverterbatterylowvoltage": { "name": "Baixa tensão da bateria (Inversor)" },
-      "maxcombinechargercurrent": { "name": "Corrente máxima de carregamento combinada" }
+      "floatvoltage": {
+        "name": "Tensão de flutuação"
+      },
+      "absorptionvoltage": {
+        "name": "Tensão de absorção"
+      },
+      "batterylowvoltage": {
+        "name": "Baixa tensão da bateria"
+      },
+      "maxchargercurrent": {
+        "name": "Corrente máxima de carregamento"
+      },
+      "batteryah": {
+        "name": "Capacidade da bateria (Ah)"
+      },
+      "batteryequalizationvoltage": {
+        "name": "Carga de equalização tensão"
+      },
+      "batteryequalizationtime": {
+        "name": "Carga de equalização tempo"
+      },
+      "batteryequalizationtimeout": {
+        "name": "Carga de equalização timeout"
+      },
+      "batteryequalizationinterval": {
+        "name": "Carga de equalização intervalo"
+      },
+      "inverterbatteryvoltagec": {
+        "name": "Calibração tensão da bateria (Inversor)"
+      },
+      "invertervoltagec": {
+        "name": "Calibração tensão do inversor"
+      },
+      "gridvoltagec": {
+        "name": "Calibração tensão da rede"
+      },
+      "busvoltagec": {
+        "name": "Calibração tensão do barramento"
+      },
+      "controlcurrentc": {
+        "name": "Calibração corrente de controle"
+      },
+      "invertercurrentc": {
+        "name": "Calibração corrente do inversor"
+      },
+      "gridcurrentc": {
+        "name": "Calibração corrente da rede"
+      },
+      "loadcurrentc": {
+        "name": "Calibração corrente da carga"
+      },
+      "inverteroutputvoltageset": {
+        "name": "Tensão de saída do inversor"
+      },
+      "inverteroutputfrequencyset": {
+        "name": "Frequência de saída do inversor"
+      },
+      "invertermaxdischargercurrent": {
+        "name": "Corrente de descarga máxima do inversor"
+      },
+      "batterystopdischargingvoltage": {
+        "name": "Tensão de parada de descarga da bateria"
+      },
+      "batterystopchargingvoltage": {
+        "name": "Tensão de parada de carga da bateria"
+      },
+      "gridmaxchargercurrentset": {
+        "name": "Corrente máxima de carregamento pela rede"
+      },
+      "inverterbatterylowvoltage": {
+        "name": "Baixa tensão da bateria (Inversor)"
+      },
+      "maxcombinechargercurrent": {
+        "name": "Corrente máxima de carregamento combinada"
+      }
     },
     "select": {
       "batterytype": {
@@ -286,9 +375,15 @@
       }
     },
     "sensor": {
-      "absorbvoltage": { "name": "Tensão de absorção" },
-      "batteryhighvoltage": { "name": "Tensão alta da bateria" },
-      "absorbchargercurrent": { "name": "Corrente de carga de absorção" },
+      "absorbvoltage": {
+        "name": "Tensão de absorção"
+      },
+      "batteryhighvoltage": {
+        "name": "Tensão alta da bateria"
+      },
+      "absorbchargercurrent": {
+        "name": "Corrente de carga de absorção"
+      },
       "chargerworkstate": {
         "name": "Estado do carregador",
         "state": {
@@ -315,24 +410,60 @@
           "equalization_charge": "Equalização"
         }
       },
-      "pvvoltage": { "name": "Tensão PV" },
-      "batteryvoltage": { "name": "Tensão da bateria" },
-      "chargercurrent": { "name": "Corrente do carregador" },
-      "chargerpower": { "name": "Potência do carregador" },
-      "radiatortemperature": { "name": "Temperatura do dissipador" },
-      "externaltemperature": { "name": "Temperatura externa" },
-      "chargererrormessage": { "name": "Mensagem de erro (Carregador)" },
-      "chargerwarningmessage": { "name": "Mensagem de alerta (Carregador)" },
-      "battvolgrade": { "name": "Tensão nominal da bateria" },
-      "ratedcurrent": { "name": "Corrente nominal" },
-      "accumulatedpower": { "name": "Energia PV acumulada" },
-      "accumulatedtime": { "name": "Tempo acumulado" },
-      "invertermachinetype": { "name": "Modelo" },
-      "inverterserialnumber": { "name": "Número de série" },
-      "inverterhardwareversion": { "name": "Versão do hardware" },
-      "invertersoftwareversion": { "name": "Versão do software" },
-      "inverterbatteryhighvoltage": { "name": "Tensão alta da bateria (Inversor)" },
-      "systemsetting": { "name": "Configuração do sistema" },
+      "pvvoltage": {
+        "name": "Tensão PV"
+      },
+      "batteryvoltage": {
+        "name": "Tensão da bateria"
+      },
+      "chargercurrent": {
+        "name": "Corrente do carregador"
+      },
+      "chargerpower": {
+        "name": "Potência do carregador"
+      },
+      "radiatortemperature": {
+        "name": "Temperatura do dissipador"
+      },
+      "externaltemperature": {
+        "name": "Temperatura externa"
+      },
+      "chargererrormessage": {
+        "name": "Mensagem de erro (Carregador)"
+      },
+      "chargerwarningmessage": {
+        "name": "Mensagem de alerta (Carregador)"
+      },
+      "battvolgrade": {
+        "name": "Tensão nominal da bateria"
+      },
+      "ratedcurrent": {
+        "name": "Corrente nominal"
+      },
+      "accumulatedpower": {
+        "name": "Energia PV acumulada"
+      },
+      "accumulatedtime": {
+        "name": "Tempo acumulado"
+      },
+      "invertermachinetype": {
+        "name": "Modelo"
+      },
+      "inverterserialnumber": {
+        "name": "Número de série"
+      },
+      "inverterhardwareversion": {
+        "name": "Versão do hardware"
+      },
+      "invertersoftwareversion": {
+        "name": "Versão do software"
+      },
+      "inverterbatteryhighvoltage": {
+        "name": "Tensão alta da bateria (Inversor)"
+      },
+      "systemsetting": {
+        "name": "Configuração do sistema"
+      },
       "workstate": {
         "name": "Estado de trabalho",
         "state": {
@@ -345,74 +476,206 @@
           "grid_charging": "Carregando pela rede"
         }
       },
-      "acvoltagegrade": { "name": "Tensão nominal da rede" },
-      "ratedpower": { "name": "Potência nominal" },
-      "inverterbatteryvoltage": { "name": "Tensão da bateria (Inversor)" },
-      "invertervoltage": { "name": "Tensão do inversor" },
-      "gridvoltage": { "name": "Tensão da rede" },
-      "busvoltage": { "name": "Tensão do barramento" },
-      "controlcurrent": { "name": "Corrente de controle" },
-      "invertercurrent": { "name": "Corrente do inversor" },
-      "gridcurrent": { "name": "Corrente da rede" },
-      "loadcurrent": { "name": "Corrente da carga" },
-      "pinverter": { "name": "P Inversor" },
-      "pgrid": { "name": "P Rede" },
-      "pload": { "name": "P Carga" },
-      "loadpercent": { "name": "Porcentagem de carga" },
-      "sinverter": { "name": "S Inversor" },
-      "sgrid": { "name": "S Rede" },
-      "sload": { "name": "S Carga" },
-      "qinverter": { "name": "Q Inversor" },
-      "qgrid": { "name": "Q Rede" },
-      "qload": { "name": "Q Carga" },
-      "inverterfrequency": { "name": "Frequência do inversor" },
-      "gridfrequency": { "name": "Frequência da rede" },
-      "invertermaxnumber": { "name": "Número máximo de inversores" },
-      "combinetype": { "name": "Tipo de combinação" },
-      "inverternumber": { "name": "Número do inversor" },
-      "acradiatortemperature": { "name": "Temperatura do dissipador AC" },
-      "transformertemperature": { "name": "Temperatura do transformador" },
-      "dcradiatortemperature": { "name": "Temperatura do dissipador DC" },
-      "accumulatedchargerpower": { "name": "Energia do carregador acumulada" },
-      "accumulateddischargerpower": { "name": "Energia de descarga acumulada" },
-      "accumulatedbuypower": { "name": "Energia comprada acumulada" },
-      "accumulatedsellpower": { "name": "Energia vendida acumulada" },
-      "accumulatedloadpower": { "name": "Energia da carga acumulada" },
-      "accumulatedselfusepower": { "name": "Energia de autoconsumo acumulada" },
-      "accumulatedpvsellpower": { "name": "Energia solar vendida acumulada" },
-      "accumulatedgridchargerpower": { "name": "Energia do carregador da rede acumulada" },
-      "invertererrormessage": { "name": "Mensagem de erro (Inversor)" },
-      "inverterwarningmessage": { "name": "Mensagem de alerta (Inversor)" },
-      "battpower": { "name": "Potência da bateria" },
-      "battcurrent": { "name": "Corrente da bateria" },
-      "ratedpowerw": { "name": "Potência nominal (W)" },
-      "stateofcharge": { "name": "Carga da bateria" },
-      "batterystateofhealth": { "name": "Saúde da bateria" },
-      "pv1chargercurrent": { "name": "PV1 Corrente" },
-      "pv1chargerpower": { "name": "PV1 Potência" },
-      "pv2voltage": { "name": "PV2 Tensão" },
-      "pv2chargercurrent": { "name": "PV2 Corrente" },
-      "pv2chargerpower": { "name": "PV2 Potência" }
+      "acvoltagegrade": {
+        "name": "Tensão nominal da rede"
+      },
+      "ratedpower": {
+        "name": "Potência nominal"
+      },
+      "inverterbatteryvoltage": {
+        "name": "Tensão da bateria (Inversor)"
+      },
+      "invertervoltage": {
+        "name": "Tensão do inversor"
+      },
+      "gridvoltage": {
+        "name": "Tensão da rede"
+      },
+      "busvoltage": {
+        "name": "Tensão do barramento"
+      },
+      "controlcurrent": {
+        "name": "Corrente de controle"
+      },
+      "invertercurrent": {
+        "name": "Corrente do inversor"
+      },
+      "gridcurrent": {
+        "name": "Corrente da rede"
+      },
+      "loadcurrent": {
+        "name": "Corrente da carga"
+      },
+      "pinverter": {
+        "name": "P Inversor"
+      },
+      "pgrid": {
+        "name": "P Rede"
+      },
+      "pload": {
+        "name": "P Carga"
+      },
+      "loadpercent": {
+        "name": "Porcentagem de carga"
+      },
+      "sinverter": {
+        "name": "S Inversor"
+      },
+      "sgrid": {
+        "name": "S Rede"
+      },
+      "sload": {
+        "name": "S Carga"
+      },
+      "qinverter": {
+        "name": "Q Inversor"
+      },
+      "qgrid": {
+        "name": "Q Rede"
+      },
+      "qload": {
+        "name": "Q Carga"
+      },
+      "inverterfrequency": {
+        "name": "Frequência do inversor"
+      },
+      "gridfrequency": {
+        "name": "Frequência da rede"
+      },
+      "invertermaxnumber": {
+        "name": "Número máximo de inversores"
+      },
+      "combinetype": {
+        "name": "Tipo de combinação"
+      },
+      "inverternumber": {
+        "name": "Número do inversor"
+      },
+      "acradiatortemperature": {
+        "name": "Temperatura do dissipador AC"
+      },
+      "transformertemperature": {
+        "name": "Temperatura do transformador"
+      },
+      "dcradiatortemperature": {
+        "name": "Temperatura do dissipador DC"
+      },
+      "accumulatedchargerpower": {
+        "name": "Energia do carregador acumulada"
+      },
+      "accumulateddischargerpower": {
+        "name": "Energia de descarga acumulada"
+      },
+      "accumulatedbuypower": {
+        "name": "Energia comprada acumulada"
+      },
+      "accumulatedsellpower": {
+        "name": "Energia vendida acumulada"
+      },
+      "accumulatedloadpower": {
+        "name": "Energia da carga acumulada"
+      },
+      "accumulatedselfusepower": {
+        "name": "Energia de autoconsumo acumulada"
+      },
+      "accumulatedpvsellpower": {
+        "name": "Energia solar vendida acumulada"
+      },
+      "accumulatedgridchargerpower": {
+        "name": "Energia do carregador da rede acumulada"
+      },
+      "invertererrormessage": {
+        "name": "Mensagem de erro (Inversor)"
+      },
+      "inverterwarningmessage": {
+        "name": "Mensagem de alerta (Inversor)"
+      },
+      "battpower": {
+        "name": "Potência da bateria"
+      },
+      "battcurrent": {
+        "name": "Corrente da bateria"
+      },
+      "ratedpowerw": {
+        "name": "Potência nominal (W)"
+      },
+      "stateofcharge": {
+        "name": "Carga da bateria"
+      },
+      "batterystateofhealth": {
+        "name": "Saúde da bateria"
+      },
+      "pv1chargercurrent": {
+        "name": "PV1 Corrente"
+      },
+      "pv1chargerpower": {
+        "name": "PV1 Potência"
+      },
+      "pv2voltage": {
+        "name": "PV2 Tensão"
+      },
+      "pv2chargercurrent": {
+        "name": "PV2 Corrente"
+      },
+      "pv2chargerpower": {
+        "name": "PV2 Potência"
+      }
     },
     "switch": {
-      "chargerworkenable": { "name": "Carregador" },
-      "batteryequalizationenable": { "name": "Carga de equalização" },
-      "batteryequalizationimmediately": { "name": "Carga de equalização imediatamente" },
-      "inverteroffgridworkenable": { "name": "Funcionamento off-grid" },
-      "invertersearchmodeenable": { "name": "Modo de Economia de Energia" },
-      "inverterongridworkenable": { "name": "Funcionamento on-grid" },
-      "inverterchargerfromgridenable": { "name": "Carregador pela rede" },
-      "inverterdischargerenable": { "name": "Descarga" },
-      "inverterdischargertogridenable": { "name": "Descarga para a rede" },
-      "solarpowerbalance": { "name": "Equilíbrio de potência solar" },
-      "overloadrestart": { "name": "Reinício após sobrecarga" },
-      "overtemprestart": { "name": "Reinício após superaquecimento" },
-      "overloadbypass": { "name": "ByPass durante sobrecarga" },
-      "autoturnpage": { "name": "Mudar tela automaticamente" },
-      "gridbuzz": { "name": "Aviso sonoro da rede" },
-      "buzz": { "name": "Aviso sonoro" },
-      "lcdlight": { "name": "Luz de fundo do LCD" },
-      "recordfault": { "name": "Registrar falhas" }
+      "chargerworkenable": {
+        "name": "Carregador"
+      },
+      "batteryequalizationenable": {
+        "name": "Carga de equalização"
+      },
+      "batteryequalizationimmediately": {
+        "name": "Carga de equalização imediatamente"
+      },
+      "inverteroffgridworkenable": {
+        "name": "Funcionamento off-grid"
+      },
+      "invertersearchmodeenable": {
+        "name": "Modo de Economia de Energia"
+      },
+      "inverterongridworkenable": {
+        "name": "Funcionamento on-grid"
+      },
+      "inverterchargerfromgridenable": {
+        "name": "Carregador pela rede"
+      },
+      "inverterdischargerenable": {
+        "name": "Descarga"
+      },
+      "inverterdischargertogridenable": {
+        "name": "Descarga para a rede"
+      },
+      "solarpowerbalance": {
+        "name": "Equilíbrio de potência solar"
+      },
+      "overloadrestart": {
+        "name": "Reinício após sobrecarga"
+      },
+      "overtemprestart": {
+        "name": "Reinício após superaquecimento"
+      },
+      "overloadbypass": {
+        "name": "ByPass durante sobrecarga"
+      },
+      "autoturnpage": {
+        "name": "Mudar tela automaticamente"
+      },
+      "gridbuzz": {
+        "name": "Aviso sonoro da rede"
+      },
+      "buzz": {
+        "name": "Aviso sonoro"
+      },
+      "lcdlight": {
+        "name": "Luz de fundo do LCD"
+      },
+      "recordfault": {
+        "name": "Registrar falhas"
+      }
     }
   }
 }

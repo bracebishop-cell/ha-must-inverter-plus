@@ -172,7 +172,7 @@ class MustInverterDiagnosticSensor(SensorEntity):
         if self._key == "communication":
             health = self._inverter.health
             return {"last_error": health.last_error, "pending_blocks": sorted(health.pending),
-                    "empty_polls": health.empty, "sample_count": len(health.results)}
+                    "empty_polls": health.empty, "sample_count": self._inverter.poll_health.get("sample_count", len(health.results))}
         return None
 
     @property

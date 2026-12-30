@@ -27,14 +27,22 @@ class BridgeIdentity:
         prior = {int(s) for s in registry_serials if str(s).isdecimal() and valid(int(s))}
         if len(prior) > 1:
             raise ValueError("Multiple inverter serial numbers on this entry")
-        if isinstance(item, dict) and item.get("endpoint") == self.endpoint:
+        previous = item.get("endpoint") if isinstance(item, dict) else None
+        migration = (
+            self.endpoint[1] == 1504
+            and previous == [self.endpoint[0], 1502, self.endpoint[2]]
+        )
+        if previous == self.endpoint or migration:
             values = item.get("identity")
             if isinstance(values, dict) and valid(values.get(SERIAL)):
                 if prior and values[SERIAL] not in prior:
                     raise ValueError("Saved serial conflicts with the device registry")
-                self.saved = {k: values[k] for k in KEYS if k in values}
+                saved = {k: values[k] for k in KEYS if k in values}
+                # Commit a port migration only after the stream confirms the serial.
+                if not migration:
+                    self.saved = saved
                 self.status = "Saved identity"
-                return dict(self.saved)
+                return saved
         if prior and item is None:
             self.status = "Existing Home Assistant device"
             return {SERIAL: prior.pop()}

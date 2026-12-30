@@ -6,6 +6,17 @@
 
 This repository is packaged for installation through **Marketplace** as a custom repository.
 
+## v1.1.0 · MUST Bridge push
+
+The Windows Bridge 0.5.0 service schedules every USB read. Plus receives authenticated WebSocket snapshots on connection and after successful reads. Status heartbeats carry the original acquisition times. Home Assistant reconnects automatically and sends no polling requests in this mode.
+
+1. Stop the single-register test. Update the separate Windows service with Setup.exe and choose **Copy pairing key**.
+2. Update Plus through HACS and restart Home Assistant. Open **Settings → Devices & services → MUST Inverter Plus → Configure** on the existing entry. Keep its name and select **MUST Bridge (WebSocket)**.
+3. Enter the Windows IPv4 address, port **1504** and the pairing key. Keep the existing overload threshold. The inverter serial anchors the entity IDs. Allow the service to acquire it once if unavailable.
+4. Check **Communication status** and the **usb_acquired_utc** attribute on a load or PV sensor. A dashboard value can be hours old. Require **freshness** equal to **fresh** for automation decisions. Numeric measurements remain visible until replaced during a session. Disconnecting marks them cached. Alarms, relay states and overload require fresh data. A serial mismatch suspends readings.
+
+Only use a trusted private LAN. The pairing key authenticates the stream and messages. Readings are unencrypted. Keep the key and HA backups private. The service restricts access to the configured HA address. Never forward its ports to the internet. Direct Modbus modes remain available. To switch back, configure TCP with the original host, port 1502, unit and Bridge profile. The settings below apply to Modbus TCP.
+
 ## v1.0.7 · Keep dashboard readings through outages
 
 Update through HACS and restart Home Assistant. Keep your existing entry and Windows Bridge. Under Configure → TCP, **Bridge reading cache (minutes)** defaults to **-1** on existing and new Bridge entries. This keeps each numeric reading until its next successful update with no time limit. Choose 0 to require fresh measurements, or 1–60 minutes to retain the last numeric value. A timed limit runs from the latest successful Home Assistant receipt for each measurement. Repeated errors never extend it. The cache starts empty after restart or reload.

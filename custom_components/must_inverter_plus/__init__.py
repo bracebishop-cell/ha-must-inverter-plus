@@ -87,6 +87,8 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 def _bridge(entry):
     """Select the PV1900 bridge without changing serial or UDP connections."""
     options = entry.options
+    if options.get(CONF_MODE) == "push":
+        return True
     if options.get(CONF_MODE) != "tcp":
         return False
     profile = options.get("tcp_profile", "auto")
@@ -120,7 +122,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             options = entry.options
             inverter.identity = BridgeIdentity(
                 Store(hass, 1, f"{DOMAIN}.identity.{entry.entry_id}"),
-                [str(options[CONF_HOST]), int(options[CONF_PORT]), int(inverter._device_id)],
+                [str(options[CONF_HOST]), int(options["push_port"] if inverter._push else options[CONF_PORT]), int(inverter._device_id)],
             )
             devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
             serials = [serial for dev in devices for domain, serial in dev.identifiers if domain == DOMAIN]
@@ -129,12 +131,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             except ValueError as exc:
                 raise ConfigEntryNotReady(str(exc)) from exc
 
-        successConnecting = await inverter.connect()
+        if inverter._push:
+            successReading = await inverter.start_push()
+        else:
+            successConnecting = await inverter.connect()
 
-        if not successConnecting:
-            raise ConfigEntryNotReady("Unable to connect to modbus device")
+            if not successConnecting:
+                raise ConfigEntryNotReady("Unable to connect to modbus device")
 
-        successReading = await inverter._async_refresh_modbus_data()
+            successReading = await inverter._async_refresh_modbus_data()
 
         if inverter._bridge_mode and inverter.identity.conflict:
             raise ConfigEntryNotReady("Different serial number. Check the inverter before using this entry")
@@ -200,6 +205,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             with contextlib.suppress(asyncio.CancelledError):
                 await monitor_task
 
+        inv = hass.data[DOMAIN][entry.entry_id]["inverter"]
+        if inv._push:
+            inv.close()
+            if inv._stream:
+                with contextlib.suppress(asyncio.CancelledError):
+                    await inv._stream
         hass.data[DOMAIN].pop(entry.entry_id)
 
     return unload_ok
@@ -223,32 +234,40 @@ class MustInverter:
         self._expiry_cancel = None
         # Check both data and options
 
-        common = {
-            "timeout": entry.options[CONF_TIMEOUT],
-            "retries": entry.options[CONF_RETRIES],
-            "reconnect_delay": entry.options[CONF_RECONNECT_DELAY],
-            "reconnect_delay_max": entry.options[CONF_RECONNECT_DELAY_MAX],
-        }
+        self._push = entry.options[CONF_MODE] == "push"
+        self._stats = {}
+        self._seen = {}
+        self._stream = None
+        if self._push:
+            self.health.cache_seconds = -1
+            self._client = None
+        else:
+            common = {
+                "timeout": entry.options[CONF_TIMEOUT],
+                "retries": entry.options[CONF_RETRIES],
+                "reconnect_delay": entry.options[CONF_RECONNECT_DELAY],
+                "reconnect_delay_max": entry.options[CONF_RECONNECT_DELAY_MAX],
+            }
 
-        match entry.options[CONF_MODE]:
-            case "serial":
-                self._client = AsyncModbusSerialClient(
-                    entry.options[CONF_DEVICE],
-                    baudrate=entry.options[CONF_BAUDRATE],
-                    stopbits=entry.options[CONF_STOPBITS],
-                    bytesize=entry.options[CONF_BYTESIZE],
-                    parity=entry.options[CONF_PARITY],
-                    **common,
-                )
-            case "tcp":
-                self._client = AsyncModbusTcpClient(entry.options[CONF_HOST], port=entry.options[CONF_PORT], **common)
-            case "udp":
-                self._client = AsyncModbusUdpClient(entry.options[CONF_HOST], port=entry.options[CONF_PORT], **common)
-            case _:
-                raise Exception("Invalid mode")
+            match entry.options[CONF_MODE]:
+                case "serial":
+                    self._client = AsyncModbusSerialClient(
+                        entry.options[CONF_DEVICE],
+                        baudrate=entry.options[CONF_BAUDRATE],
+                        stopbits=entry.options[CONF_STOPBITS],
+                        bytesize=entry.options[CONF_BYTESIZE],
+                        parity=entry.options[CONF_PARITY],
+                        **common,
+                    )
+                case "tcp":
+                    self._client = AsyncModbusTcpClient(entry.options[CONF_HOST], port=entry.options[CONF_PORT], **common)
+                case "udp":
+                    self._client = AsyncModbusUdpClient(entry.options[CONF_HOST], port=entry.options[CONF_PORT], **common)
+                case _:
+                    raise Exception("Invalid mode")
 
-        self._client.rts = False
-        self._client.dtr = False
+            self._client.rts = False
+            self._client.dtr = False
         self._lock = asyncio.Lock()
         self._device_id = entry.options.get(CONF_DEVICE_ID, DEFAULT_DEVICE_ID)
         self._scan_interval = timedelta(seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
@@ -273,7 +292,7 @@ class MustInverter:
     @callback
     def async_add_must_inverter_plus_sensor(self, update_callback, key=None):
         # This is the first sensor, set up interval.
-        if not self._callbacks:
+        if not self._callbacks and not self._push:
             self._unsub_interval_method = async_track_time_interval(
                 self._hass, self._async_refresh_modbus_data, self._poll_interval
             )
@@ -308,7 +327,7 @@ class MustInverter:
     def async_remove_must_inverter_plus_sensor(self, update_callback):
         self._callbacks[:] = [callback for callback in self._callbacks if callback[0] != update_callback]
 
-        if not self._callbacks:
+        if not self._callbacks and not self._push:
             """stop the interval timer upon removal of last sensor"""
             self._unsub_interval_method()
             self._unsub_interval_method = None
@@ -371,8 +390,8 @@ class MustInverter:
         if "InverterSerialNumber" not in self.data:
             return
 
-        if "LoadPercent" in updated_keys:
-            self._last_successful_load_poll = datetime.now(timezone.utc)
+        if "LoadPercent" in updated_keys and (not getattr(self, "_push", False) or self.is_fresh("LoadPercent")):
+            self._last_successful_load_poll = self.health.receipts["LoadPercent"][2] if getattr(self, "_push", False) else datetime.now(timezone.utc)
             try:
                 self._handle_overload_state()
             except Exception:
@@ -417,6 +436,7 @@ class MustInverter:
     def poll_health(self):
         return {
             **self.health.diagnostics(),
+            **getattr(self, "_stats", {}),
             "last_successful_poll": self._last_successful_poll,
             "last_successful_full_poll": self._last_successful_full_poll,
             "last_successful_load_poll": self._last_successful_load_poll,
@@ -455,7 +475,132 @@ class MustInverter:
         if self._expiry_cancel:
             self._expiry_cancel()
             self._expiry_cancel = None
+        if self._push:
+            if self._stream:
+                self._stream.cancel()
+            return
         self._client.close()
+
+    async def start_push(self):
+        ready = asyncio.Event()
+        self._stream = self._entry.async_create_background_task(
+            self._hass, self._listen(ready), "MUST Bridge updates"
+        )
+        try:
+            await asyncio.wait_for(ready.wait(), 18)
+        except asyncio.TimeoutError as exc:
+            raise ConfigEntryNotReady(
+                "Waiting for authenticated MUST Bridge and inverter identity. Check host, port, key and USB."
+            ) from exc
+        return True
+
+    async def _listen(self, ready):
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+        from .push import snapshots
+
+        opts = self._entry.options
+        delay = 1
+        while True:
+            try:
+                async for frame in snapshots(
+                    async_get_clientsession(self._hass), opts[CONF_HOST],
+                    opts["push_port"], opts["bridge_key"].strip()
+                ):
+                    delay = 1
+                    await self._snapshot(frame)
+                    if "InverterSerialNumber" in self.data and not self.identity.conflict:
+                        ready.set()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self._freeze("offline")
+                self.health.last_error = f"Bridge connection lost ({type(exc).__name__})"
+                if delay == 1:
+                    _LOGGER.warning("MUST Bridge disconnected (%s), retrying", type(exc).__name__)
+            await asyncio.sleep(delay)
+            delay = min(30, delay * 2)
+
+    def _diagnostic_update(self):
+        for fn, key in tuple(self._callbacks):
+            if key is None:
+                try:
+                    fn()
+                except Exception:
+                    _LOGGER.exception("Bridge status update failed")
+
+    def _freeze(self, status):
+        self._stats["communication"] = status
+        for receipt in self.health.receipts.values():
+            receipt[1] = 0
+        self._expire_readings()
+        self._diagnostic_update()
+
+    async def _snapshot(self, frame):
+        ok, total = frame["recent_ok"], frame["recent"]
+        self._last_poll_duration_ms = frame["attempt_ms"]
+        self._consecutive_poll_failures = frame["misses"]
+        self._total_poll_failures = frame["failed"]
+        self._stats = {
+            "read_success": round(100 * ok / total, 1) if total else None,
+            "failed_reads": frame["failed"],
+            "sample_count": total,
+        }
+        changed = set()
+        if frame["blocked"]:
+            self.identity.conflict = True
+            self.identity.status = "Bridge reports a different inverter"
+        elif frame["id"] is not None:
+            identity = convert_bridge_identity(dict(enumerate(frame["id"], 20000)))
+            if await self.identity.accept(identity, self.data.get("InverterSerialNumber")):
+                if any(self.data.get(k) != v for k, v in identity.items()):
+                    changed.update(identity)
+                self.data.update(identity)
+        if self.identity.conflict:
+            self.data = {k: v for k, v in self.data.items() if k in IDENTITY_KEYS}
+            self._seen.clear()
+            self.health.receipts.clear()
+            self.health.states.clear()
+            self._stats["communication"] = "offline"
+            for fn, _ in tuple(self._callbacks):
+                fn()
+            return
+        if frame["paused"] or "InverterSerialNumber" not in self.data:
+            self._freeze("waiting")
+            return
+        self.health.last_error = None
+        converters = {25201: convert_partArr6, 15201: convert_partArr3,
+                      16205: convert_pv1900_realtime_pv2, 113: convert_battery_status}
+        present = {b["a"] for b in frame["blocks"]}
+        for key, source in self.health.sources.items():
+            if source not in present and key in self.health.receipts:
+                self.health.receipts[key][1] = 0
+        live = 0
+        for b in frame["blocks"]:
+            addr, age = b["a"], b["age_ms"] / 1000
+            sample = (frame["session"], b["ts"])
+            ttl = b["ttl_ms"] / 1000
+            live += age < ttl
+            if self._seen.get(addr) == sample:
+                continue
+            regs = dict(enumerate(b["words"], addr))
+            values = converters[addr](regs)
+            if addr == 15201:
+                values.update(convert_pv1900_realtime_charger(regs))
+            stamp = datetime.fromisoformat(b["ts"].replace("Z", "+00:00"))
+            self.health.acquired(addr, values, ttl, age, stamp)
+            self.data.update(values)
+            changed.update(values)
+            self._seen[addr] = sample
+            self._last_successful_poll = self.health.received
+        self._stats["communication"] = "healthy" if live == 4 else "degraded" if live else "waiting"
+        if changed:
+            if live == 4:
+                self._last_successful_full_poll = min(
+                    receipt[2] for receipt in self.health.receipts.values()
+                )
+            self._publish_updated_data(changed)
+        self._expire_readings()
+        self._diagnostic_update()
 
     async def _check_and_reopen(self):
         if not self._client.connected:

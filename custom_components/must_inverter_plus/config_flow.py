@@ -71,9 +71,34 @@ UDP_SCHEMA = vol.Schema(
     }
 )
 
+PUSH_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST, default="192.168.8.2"): vol.All(str, vol.Match(r"^([0-9]{1,3}\.){3}[0-9]{1,3}$")),
+        vol.Required("push_port", default=1504): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
+        vol.Required("bridge_key"): selector({"text": {"type": "password"}}),
+    }
+)
+
 COMMON_SCHEMA = vol.Schema(
     {
         vol.Optional(CONF_NAME): str,
+        vol.Required(CONF_OVERLOAD_THRESHOLD, default=DEFAULT_OVERLOAD_THRESHOLD): vol.All(
+            vol.Coerce(float), vol.Range(min=1, max=100)
+        ),
+        vol.Required(CONF_MODE): selector(
+            {
+                "select": {
+                    "mode": SelectSelectorMode.LIST,
+                    "translation_key": CONF_MODE,
+                    "options": ["push", "serial", "tcp", "udp"],
+                }
+            }
+        ),
+    }
+)
+
+MODBUS_SCHEMA = vol.Schema(
+    {
         vol.Required(CONF_MODEL, default="autodetect"): selector(
             {
                 "select": {
@@ -87,23 +112,6 @@ COMMON_SCHEMA = vol.Schema(
         vol.Required("realtime_scan_interval", default=DEFAULT_REALTIME_SCAN_INTERVAL): vol.All(
             vol.Coerce(float), vol.Range(min=1)
         ),
-        vol.Required(CONF_OVERLOAD_THRESHOLD, default=DEFAULT_OVERLOAD_THRESHOLD): vol.All(
-            vol.Coerce(float), vol.Range(min=1, max=100)
-        ),
-        vol.Required(CONF_MODE): selector(
-            {
-                "select": {
-                    "mode": SelectSelectorMode.LIST,
-                    "translation_key": CONF_MODE,
-                    "options": ["serial", "tcp", "udp"],
-                }
-            }
-        ),
-    }
-)
-
-MODBUS_SCHEMA = vol.Schema(
-    {
         vol.Required(CONF_TIMEOUT, default=2.0): vol.Coerce(float),
         vol.Required(CONF_RETRIES, default=3): int,
         vol.Required(CONF_RECONNECT_DELAY, default=0.3): vol.Coerce(float),
@@ -123,6 +131,7 @@ CONFIG_FLOW: Mapping[str, SchemaFlowStep] = {
     # Reconfigure is not yet supported by SchemaConfigFlowHandler as it creates a new entry instead of updating the existing one
     # "reconfigure": SchemaFlowFormStep(next_step="common"),
     "common": SchemaFlowFormStep(schema=COMMON_SCHEMA, next_step=next_step),
+    "push": SchemaFlowFormStep(schema=PUSH_SCHEMA),
     "serial": SchemaFlowFormStep(schema=SERIAL_SCHEMA, next_step="modbus"),
     "tcp": SchemaFlowFormStep(schema=TCP_SCHEMA, next_step="modbus"),
     "udp": SchemaFlowFormStep(schema=UDP_SCHEMA, next_step="modbus"),

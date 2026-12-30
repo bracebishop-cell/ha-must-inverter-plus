@@ -10,6 +10,7 @@ from .__init__ import MustInverter
 
 # Add more fields that might contain sensitive information
 TO_REDACT = {
+    "bridge_key",
     "host",
     "port",
     "serial_number",

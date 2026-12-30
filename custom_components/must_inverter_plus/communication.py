@@ -1,4 +1,4 @@
-"""Local read health. Timestamps describe receipt by HA, never USB acquisition."""
+"""Local read health. Bridge push uses actual USB timestamps. Modbus uses HA receipt time."""
 from collections import deque
 from datetime import datetime, timezone, timedelta
 from time import monotonic
@@ -54,6 +54,15 @@ class Communication:
             self.receipts[key] = [now, now + ttl, self.received]
             self.states[key] = "fresh"
 
+    def acquired(self, block, values, ttl, age, stamp):
+        start = self.clock() - age
+        if self.received is None or stamp > self.received:
+            self.received = stamp
+        for key in values:
+            self.sources[key] = block
+            self.receipts[key] = [start, start + ttl, stamp]
+            self.states[key] = self.state(key)
+
     def finish(self, complete, any_data):
         now = self.clock()
         self.empty = 0 if any_data else self.empty + 1
@@ -95,6 +104,8 @@ class Communication:
         info = {"freshness": status}
         if key in self.receipts:
             info["last_received_utc"] = self.receipts[key][2].isoformat()
+            if isinstance(self.sources.get(key), int):
+                info["usb_acquired_utc"] = info["last_received_utc"]
             if self.cache_seconds > 0:
                 expires = self.receipts[key][2] + timedelta(seconds=self.cache_seconds)
                 info["cache_expires_utc"] = expires.isoformat()
