@@ -6,7 +6,15 @@
 
 This repository is packaged for installation through **Marketplace** as a custom repository.
 
-## v1.0.5 · Communication health
+## v1.0.6 · Bridge identity and partial startup
+
+Back up Home Assistant, then update MUST Inverter Plus through HACS and restart Home Assistant. Keep the existing entry, host, port and unit ID. If you use the separate Windows MUST Bridge, update it to 0.4.3 first. For manual installation copy the custom_components/must_inverter_plus directory into /config/custom_components/.
+
+Bridge mode restores only static identification from Home Assistant storage, keyed to this entry, host, port and unit. On first upgrade a single existing serial in the device registry can supply the original entity IDs. When neither is available a valid identity is required once. With an established serial the integration can create entities while individual reads fail. The TCP connection must still work. Missing measurements remain unavailable. The serial is checked via the Bridge TCP cache on each poll. A cache hit does not mean a new USB response. No change to direct serial, UDP or standard TCP polling is intended.
+
+A serial mismatch suspends publication and logs an error. Check the cable and device first. Only accept a genuine replacement in the Windows wizard, then configure a separate HA entry for the replacement so it has its own history. Never reuse a cached serial for a different unit. Keep the original entry for the same inverter. An unreported swap on the same USB adapter can only be detected when the hardware returns identification. Keep dependent automation paused until the physical unit is verified after any cabling changes.
+
+## Communication health
 
 Update through HACS, restart Home Assistant and retain your existing entry. Remove any temporary `critical` log override for this integration to see the initial warning and summaries. Recovery is logged at info level.
 

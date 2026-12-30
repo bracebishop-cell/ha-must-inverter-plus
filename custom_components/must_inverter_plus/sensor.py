@@ -107,6 +107,8 @@ class MustInverterSensor(SensorEntity):
     @property
     def extra_state_attributes(self):
         if self._inverter._bridge_mode:
+            if self._inverter.identity and self._key in ("InverterSerialNumber", "InverterMachineType", "InverterHardwareVersion", "InverterSoftwareVersion"):
+                return {"identity_source": self._inverter.identity.status}
             return self._inverter.health.details(self._key, self.native_value)
         return None
 

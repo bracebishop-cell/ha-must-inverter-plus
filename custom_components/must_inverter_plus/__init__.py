@@ -1,4 +1,7 @@
 import asyncio
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers import device_registry as dr
+from .identity import BridgeIdentity, KEYS as IDENTITY_KEYS
 import logging
 import contextlib
 from time import monotonic
@@ -113,6 +116,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Initialize inverter with model-specific sensors
         inverter = MustInverter(hass, entry)
 
+        if inverter._bridge_mode:
+            options = entry.options
+            inverter.identity = BridgeIdentity(
+                Store(hass, 1, f"{DOMAIN}.identity.{entry.entry_id}"),
+                [str(options[CONF_HOST]), int(options[CONF_PORT]), int(inverter._device_id)],
+            )
+            devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+            serials = [serial for dev in devices for domain, serial in dev.identifiers if domain == DOMAIN]
+            try:
+                inverter.data.update(await inverter.identity.restore(serials))
+            except ValueError as exc:
+                raise ConfigEntryNotReady(str(exc)) from exc
+
         successConnecting = await inverter.connect()
 
         if not successConnecting:
@@ -120,6 +136,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         successReading = await inverter._async_refresh_modbus_data()
 
+        if inverter._bridge_mode and inverter.identity.conflict:
+            raise ConfigEntryNotReady("Different serial number. Check the inverter before using this entry")
         if not successReading:
             raise ConfigEntryNotReady("Unable to read from modbus device")
 
@@ -199,6 +217,7 @@ class MustInverter:
         self._entry = entry
         self._bridge_mode = _bridge(entry)
         self.health = Communication(_LOGGER)
+        self.identity = None
         self._expiry_cancel = None
         # Check both data and options
 
@@ -275,6 +294,11 @@ class MustInverter:
                         _LOGGER.exception("Cannot update freshness for %s", key)
 
     def is_fresh(self, key):
+        if self.identity:
+            if self.identity.conflict:
+                return False
+            if key in IDENTITY_KEYS:
+                return key in self.data
         return key in self.data and (not self._bridge_mode or self.health.state(key) == "fresh")
 
 
@@ -320,7 +344,7 @@ class MustInverter:
             update_result = False
         finally:
             if health:
-                health.finish(complete, bool(updated))
+                health.finish(complete, bool(updated.difference(IDENTITY_KEYS)) if getattr(self, "identity", None) else bool(updated))
                 if self._bridge_mode:
                     self._expire_readings()
             self._last_poll_duration_ms = round((monotonic() - started) * 1000, 1)
@@ -563,7 +587,13 @@ class MustInverter:
         complete = True
 
         health = getattr(self, "health", None)
+        identity = getattr(self, "identity", None)
+        if identity and not full_refresh:
+            # Cache-only TCP check. No additional USB transaction.
+            registers_addresses.insert(0, (20000, 20005, convert_bridge_identity))
         for register in registers_addresses:
+            if identity and identity.conflict and register[0] != 20000:
+                return False, set(), False
             start = register[0]
             converted = None
             if self.has_extra_registers:
@@ -611,7 +641,22 @@ class MustInverter:
                     # Never refresh a different PV block from earlier loop iterations.
                     values = {start+i: v for i, v in enumerate(response.registers)} if self._bridge_mode else read
                     converted = register[2](values)
-                    if health:
+                    if identity and start == 20000:
+                        if not await identity.accept(converted, self.data.get("InverterSerialNumber")):
+                            self.data = {k: v for k, v in self.data.items() if k in IDENTITY_KEYS}
+                            self.registers = {}
+                            health.fail(block, "different inverter serial")
+                            for fn, _ in tuple(self._callbacks):
+                                try:
+                                    fn()
+                                except Exception:
+                                    _LOGGER.exception("Unable to refresh unavailable entity")
+                            return False, set(), False
+                    if identity and start == 20000:
+                        # A stored serial number must never make a dead USB connection look healthy.
+                        if health:
+                            health.pending.discard(block)
+                    elif health:
                         ttl = float("inf") if start == 20000 else 8.5 if not full_refresh or start == 16205 else 35
                         health.success(block, converted, ttl)
                     self.data.update(converted)
@@ -634,6 +679,8 @@ class MustInverter:
             self._last_full_refresh = monotonic()
         # _LOGGER.debug("Data: %s", self.data)
 
+        if identity and identity.conflict:
+            return False, set(), False
         serial_number = self.data.get("InverterSerialNumber")
 
         if serial_number is None:
@@ -664,3 +711,8 @@ class MustInverter:
             "sw_version": self.data.get("InverterSoftwareVersion"),
             "serial_number": str(self.data["InverterSerialNumber"]),
         }
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Discard this entry's identity when the user removes the integration."""
+    await Store(hass, 1, f"{DOMAIN}.identity.{entry.entry_id}").async_remove()

@@ -37,7 +37,7 @@ def inverter_for(client):
     method = next(item for item in inverter.body if isinstance(item, ast.AsyncFunctionDef) and item.name == "_read_modbus_data")
     module = ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[]))
     namespace = {name: getattr(MAPPER, name) for name in dir(MAPPER) if name.startswith("convert_")}
-    namespace.update(asyncio=asyncio, monotonic=monotonic, MODEL_PH1100="ph1100", _LOGGER=logging.getLogger(__name__))
+    namespace.update(IDENTITY_KEYS=("InverterSerialNumber","InverterMachineType","InverterHardwareVersion","InverterSoftwareVersion"), asyncio=asyncio, monotonic=monotonic, MODEL_PH1100="ph1100", _LOGGER=logging.getLogger(__name__))
     exec(compile(module, str(ROOT / "__init__.py"), "exec"), namespace)
 
     class FakeInverter:
