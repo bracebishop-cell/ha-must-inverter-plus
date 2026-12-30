@@ -6,9 +6,25 @@
 
 This repository is packaged for installation through **Marketplace** as a custom repository.
 
-## v1.0.4 · MUST Bridge for PV1900
+## v1.0.5 · Communication health
 
-Use this version with the Windows MUST Bridge service v0.2.5–0.2.7. The Windows service owns the USB connection. Install the integration on Home Assistant, restart Home Assistant and keep the existing Plus entry. Only one program should poll the physical inverter.
+Update through HACS, restart Home Assistant and retain your existing entry. Remove any temporary `critical` log override for this integration to see the initial warning and summaries. Recovery is logged at info level.
+
+| Diagnostic | Meaning |
+| --- | --- |
+| Communication status | Healthy, degraded, offline after three empty polls, or waiting. Attributes include pending blocks and the latest error. |
+| Read success last 100 | Percentage of successful integration read attempts, including fresh bridge cache hits. The Windows dashboard measures USB success separately. |
+| Failed reads | Failed attempts since integration setup, including connection failures. |
+| Last data received | Latest successful block received by Home Assistant. Individual sensors can be older. |
+| Delayed readings | Bridge only. Open the attributes for last-known sensor values, units, freshness and UTC receipt timestamps. Never use historical values as live control inputs. |
+
+The first failure opens an incident. Further failures are grouped into five-minute summaries. Recovery requires three complete polls and successful reads of the affected blocks. Empty polls trigger a 2, 4, then 8 second minimum retry delay starting with the third miss. The next poll runs on the configured timer. Partial data resets the delay.
+
+In bridge mode, measurements expire independently. Fast data expires after 8.5 seconds and full blocks after 35 seconds from HA receipt, or sooner on a failed read of the source block. Static identity is retained. The original entity becomes unavailable and the diagnostic copy shows delayed until 60 seconds, stale until five minutes and unavailable afterwards. Receipt timestamps describe delivery from the bridge. Repeated cache hits can share the same USB sample. Check the Windows dashboard for actual USB sample age. Automations should check entity availability and never replace missing values with zero.
+
+## MUST Bridge for PV1900
+
+Use this version with the Windows MUST Bridge service v0.3.2 (earlier compatible read-only profiles remain supported). The Windows service owns the USB connection. Install the integration on Home Assistant, restart Home Assistant and keep the existing Plus entry. Only one program should poll the physical inverter.
 
 In **Settings → Devices & services → MUST Inverter Plus → Configure**, choose PV1900 and TCP. Use the Windows host's LAN address, port **1502**, and the same device ID as the service. Leave the TCP profile on **Automatic**. The Windows service is distributed separately.
 

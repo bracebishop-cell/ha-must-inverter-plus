@@ -63,8 +63,14 @@ class MustInverterBinarySensor(BinarySensorEntity):
         return self._inverter._device_info()
 
     @property
+    def extra_state_attributes(self):
+        if self._inverter._bridge_mode:
+            return self._inverter.health.details(self._key, self.is_on)
+        return None
+
+    @property
     def available(self) -> dict[str, Any] | None:
-        return self._key in self._inverter.data
+        return self._inverter.is_fresh(self._key)
 
 
 class MustInverterOverloadSensor(BinarySensorEntity):
@@ -99,7 +105,7 @@ class MustInverterOverloadSensor(BinarySensorEntity):
 
     @property
     def available(self):
-        return "LoadPercent" in self._inverter.data
+        return self._inverter.is_fresh("LoadPercent")
 
     @property
     def device_info(self) -> dict[str, Any] | None:

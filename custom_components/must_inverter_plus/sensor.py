@@ -40,6 +40,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities.extend(
         MustInverterDiagnosticSensor(inverter, key, name, device_class, unit)
         for key, name, device_class, unit in (
+            ("read_success", "Read success last 100", None, "%"),
+            ("failed_reads", "Failed reads", None, None),
+            ("communication", "Communication status", None, None),
+            ("last_received", "Last data received", SensorDeviceClass.TIMESTAMP, None),
             ("last_successful_poll", "Last successful poll", SensorDeviceClass.TIMESTAMP, None),
             ("last_successful_full_poll", "Last successful full poll", SensorDeviceClass.TIMESTAMP, None),
             ("last_successful_load_poll", "Last successful load reading", SensorDeviceClass.TIMESTAMP, None),
@@ -49,6 +53,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ("skipped_polls", "Skipped polls", None, None),
         )
     )
+
+    if inverter._bridge_mode:
+        entities.append(LastReadings(inverter, entities.copy()))
 
     async_add_entities(entities)
     return True
@@ -98,8 +105,14 @@ class MustInverterSensor(SensorEntity):
         return self._inverter._device_info()
 
     @property
+    def extra_state_attributes(self):
+        if self._inverter._bridge_mode:
+            return self._inverter.health.details(self._key, self.native_value)
+        return None
+
+    @property
     def available(self) -> dict[str, Any] | None:
-        return self._key in self._inverter.data
+        return self._key in self._inverter.data and self._inverter.is_fresh(self._key)
 
 
 class MustInverterDiagnosticSensor(SensorEntity):
@@ -117,7 +130,7 @@ class MustInverterDiagnosticSensor(SensorEntity):
         self._attr_native_unit_of_measurement = unit
         # These are useful while troubleshooting, but timestamp and duration
         # values change every fast poll. Keep them out of Recorder by default.
-        self._attr_entity_registry_enabled_default = False
+        self._attr_entity_registry_enabled_default = key in {"read_success", "failed_reads", "communication", "last_received"}
 
         if key == "last_poll_duration":
             self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -135,9 +148,43 @@ class MustInverterDiagnosticSensor(SensorEntity):
         self.async_write_ha_state()
 
     @property
+    def extra_state_attributes(self):
+        if self._key == "communication":
+            health = self._inverter.health
+            return {"last_error": health.last_error, "pending_blocks": sorted(health.pending),
+                    "empty_polls": health.empty, "sample_count": len(health.results)}
+        return None
+
+    @property
     def native_value(self):
         return self._inverter.poll_health[self._key]
 
     @property
     def device_info(self) -> dict[str, Any] | None:
         return self._inverter._device_info()
+
+class LastReadings(MustInverterDiagnosticSensor):
+    """Keep historical readings accessible even when HA drops unavailable attributes."""
+
+    def __init__(self, inverter, sensors):
+        super().__init__(inverter, "last_readings", "Delayed readings", None, None)
+        self._attr_entity_registry_enabled_default = True
+        self._sensors = [s for s in sensors if isinstance(s, MustInverterSensor)]
+
+    @property
+    def native_value(self):
+        return len(self.extra_state_attributes)
+
+    @property
+    def extra_state_attributes(self):
+        result = {}
+        for sensor in self._sensors:
+            key = sensor._key
+            if self._inverter.health.state(key) not in ("delayed", "stale"):
+                continue
+            try:
+                attrs = sensor.extra_state_attributes
+            except (IndexError, KeyError, TypeError):
+                continue
+            result[key] = {**attrs, "unit": sensor._attr_native_unit_of_measurement}
+        return result

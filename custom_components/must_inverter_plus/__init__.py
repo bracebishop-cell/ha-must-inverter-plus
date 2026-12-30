@@ -25,6 +25,7 @@ from homeassistant.const import (
     CONF_TIMEOUT,
 )
 
+from .communication import Communication
 from .const import (
     DOMAIN,
     CONF_BAUDRATE,
@@ -197,6 +198,8 @@ class MustInverter:
         self._callbacks = []
         self._entry = entry
         self._bridge_mode = _bridge(entry)
+        self.health = Communication(_LOGGER)
+        self._expiry_cancel = None
         # Check both data and options
 
         common = {
@@ -254,7 +257,26 @@ class MustInverter:
                 self._hass, self._async_refresh_modbus_data, self._poll_interval
             )
 
+            if self._bridge_mode:
+                self._expiry_cancel = async_track_time_interval(
+                    self._hass, self._expire_readings, timedelta(seconds=1)
+                )
         self._callbacks.append((update_callback, key))
+
+    @callback
+    def _expire_readings(self, now=None):
+        changed = set(self.health.changed())
+        if changed:
+            for fn, key in tuple(self._callbacks):
+                if key in changed or key is None:
+                    try:
+                        fn()
+                    except Exception:
+                        _LOGGER.exception("Cannot update freshness for %s", key)
+
+    def is_fresh(self, key):
+        return key in self.data and (not self._bridge_mode or self.health.state(key) == "fresh")
+
 
     @callback
     def async_remove_must_inverter_plus_sensor(self, update_callback):
@@ -268,15 +290,20 @@ class MustInverter:
 
     async def _async_refresh_modbus_data(self, now=None):
         started = monotonic()
-        update_result = False
+        health = getattr(self, "health", None)
+        if health and (started < health.retry_at or self._reading):
+            self._skipped_polls += 1
+            return False
+        update_result = complete = False
+        updated = set()
         try:
             if not await self._check_and_reopen():
-                _LOGGER.warning("not connected, skipping refresh")
+                health.fail("connection", "disconnected")
                 self._record_poll_failure()
                 return False
 
             full_refresh = monotonic() - self._last_full_refresh >= self._scan_interval.total_seconds()
-            update_result, _, complete = await self.read_modbus_data(full_refresh)
+            update_result, updated, complete = await self.read_modbus_data(full_refresh)
 
             if complete:
                 now_utc = datetime.now(timezone.utc)
@@ -287,11 +314,15 @@ class MustInverter:
             else:
                 self._record_poll_failure()
 
-        except Exception:
-            _LOGGER.exception("error reading inverter data", exc_info=True)
+        except Exception as exc:
+            health.fail("connection", type(exc).__name__)
             self._record_poll_failure()
             update_result = False
         finally:
+            if health:
+                health.finish(complete, bool(updated))
+                if self._bridge_mode:
+                    self._expire_readings()
             self._last_poll_duration_ms = round((monotonic() - started) * 1000, 1)
             for update_callback, key in self._callbacks:
                 if key is None:
@@ -359,6 +390,7 @@ class MustInverter:
     @property
     def poll_health(self):
         return {
+            **self.health.diagnostics(),
             "last_successful_poll": self._last_successful_poll,
             "last_successful_full_poll": self._last_successful_full_poll,
             "last_successful_load_poll": self._last_successful_load_poll,
@@ -394,32 +426,20 @@ class MustInverter:
 
     def close(self):
         _LOGGER.info("closing modbus client")
+        if self._expiry_cancel:
+            self._expiry_cancel()
+            self._expiry_cancel = None
         self._client.close()
 
     async def _check_and_reopen(self):
         if not self._client.connected:
-            _LOGGER.info("modbus client is not connected, trying to reconnect")
             return await self.connect()
 
         return self._client.connected
 
     async def connect(self):
-        result = False
-
-        _LOGGER.debug("connecting to %s:%s", self._client.comm_params.host, self._client.comm_params.port)
-
         async with self._lock:
-            result = await self._client.connect()
-
-        if result:
-            _LOGGER.info(
-                "successfully connected to %s:%s", self._client.comm_params.host, self._client.comm_params.port
-            )
-        else:
-            _LOGGER.warning(
-                "not able to connect to %s:%s", self._client.comm_params.host, self._client.comm_params.port
-            )
-        return result
+            return await self._client.connect()
 
     async def write_modbus_data(self, address, value):
         if self._bridge_mode:
@@ -445,12 +465,7 @@ class MustInverter:
         return True
 
     async def read_modbus_data(self, full_refresh=True):
-        _LOGGER.debug("reading modbus data")
-
         if self._reading:
-            _LOGGER.warning(
-                "skipping reading modbus data, previous read still in progress, make sure your scan interval is not too low"
-            )
             self._skipped_polls += 1
             return False, set(), False
 
@@ -547,6 +562,7 @@ class MustInverter:
         updated_keys = set()
         complete = True
 
+        health = getattr(self, "health", None)
         for register in registers_addresses:
             start = register[0]
             converted = None
@@ -560,10 +576,11 @@ class MustInverter:
             count = end - start + 1
 
             try:
-                _LOGGER.debug("reading modbus data from %s to %s (%s)", start, end, count)
+                block = f"{start}/{count}"
 
                 if not await self._check_and_reopen():
                     complete = False
+                    health.fail("connection", "disconnected")
                     break
 
                 async with self._lock:
@@ -572,18 +589,11 @@ class MustInverter:
                     )
                 if response.isError():
                     complete = False
-                    _LOGGER.error("error reading modbus data at address %s: %s", start, response)
+                    if health:
+                        health.fail(block, f"Modbus {getattr(response, 'exception_code', 'error')}")
                 elif len(response.registers) != count:
                     complete = False
-                    _LOGGER.warning(
-                        "wrong number of registers read at address %s, expected %s, got %s - this usually is caused by concurrent access to modbus (usb/wifi/rs485), please remove other devices",
-                        start,
-                        count,
-                        len(response.registers),
-                    )
-                    # Log the actual values received
-                    _LOGGER.debug("Received registers (wrong): %s", response.registers)
-
+                    health.fail(block, "length mismatch")
                     ir.async_create_issue(
                         self._hass,
                         DOMAIN,
@@ -595,23 +605,30 @@ class MustInverter:
                         learn_more_url="https://github.com/mukaschultze/ha-must-inverter/issues/47",
                     )
                 else:
-                    _LOGGER.debug("Correctly read %s registers from start %s", count, start)
+
                     for i in range(count):
                         read[start + i] = response.registers[i]
-                    converted = register[2](read)
+                    # Never refresh a different PV block from earlier loop iterations.
+                    values = {start+i: v for i, v in enumerate(response.registers)} if self._bridge_mode else read
+                    converted = register[2](values)
+                    if health:
+                        ttl = float("inf") if start == 20000 else 8.5 if not full_refresh or start == 16205 else 35
+                        health.success(block, converted, ttl)
                     self.data.update(converted)
                     updated_keys.update(converted)
             except asyncio.exceptions.CancelledError:
-                _LOGGER.warning("cancelled modbus read")
+                _LOGGER.debug("cancelled modbus read")
                 raise
-            except Exception:
+            except Exception as exc:
                 complete = False
-                _LOGGER.error("error reading modbus data at address %s", start, exc_info=True)
+                converted = None
+                if health:
+                    health.fail(block, type(exc).__name__)
 
             if converted is not None:
                 self._publish_updated_data(converted.keys())
 
-        _LOGGER.debug("finished reading modbus data, %s", read)
+
         if full_refresh:
             self.registers = read
             self._last_full_refresh = monotonic()
@@ -621,7 +638,7 @@ class MustInverter:
 
         if serial_number is None:
             # A verified identity is required before creating entities.
-            _LOGGER.warning("inverter serial number could not be read, will retry")
+
             return False, updated_keys, complete
 
         if serial_number == 0xFFFFFFFF or serial_number == 0:
