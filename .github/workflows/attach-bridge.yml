@@ -1,0 +1,61 @@
+name: Attach Windows Bridge installer
+on:
+  release:
+    types: [published]
+  # Releases created using GITHUB_TOKEN do not emit a second workflow event.
+  # Follow the existing versioned publisher and wait for its release to appear.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-*.yml'
+      - '.github/workflows/attach-bridge.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Plus release tag
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    if: github.repository == 'bracebishop-cell/ha-must-inverter-plus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Attach and verify the compatible Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$TAG" ]]; then
+            TAG="v$(jq -er .version custom_components/must_inverter_plus/manifest.json)"
+          fi
+          [[ "$TAG" =~ ^v?[0-9]+[.][0-9]+[.][0-9]+[a-zA-Z0-9.+-]*$ ]]
+          cd .github/bridge
+          sha256sum --check SHA256SUMS
+          files=(MUST-Bridge-*-Setup.exe)
+          [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
+          file="${files[0]}"
+          for attempt in {1..60}; do
+            if gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' | grep -qx false; then
+              break
+            fi
+            sleep 5
+          done
+          assets=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if ! grep -Fxq "$file" <<<"$assets"; then
+            # Never overwrite a published binary. A concurrent run may have uploaded it.
+            gh release upload "$TAG" "$file" -R "$GITHUB_REPOSITORY" || echo 'Checking for an existing upload'
+          fi
+          out=$(mktemp -d)
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern "$file" --dir "$out"
+          cmp "$file" "$out/$file"
+          echo "Verified $file on $TAG" >> "$GITHUB_STEP_SUMMARY"
