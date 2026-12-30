@@ -45,7 +45,7 @@
           "bridge_cache_minutes": "Cache de leituras da ponte (minutos)"
         },
         "data_description": {
-          "bridge_cache_minutes": "Mantém a última medição numérica visível após o recebimento. As automações também recebem valores em cache. Use 0 para exigir leituras recentes. Somente no modo MUST Bridge."
+          "bridge_cache_minutes": "Somente MUST Bridge. Use -1 para manter a última leitura até a próxima, 0 para exigir dados recentes ou 1–60 para limitar o tempo em minutos. As automações também recebem valores em cache."
         }
       },
       "udp": {
@@ -120,7 +120,7 @@
           "bridge_cache_minutes": "Cache de leituras da ponte (minutos)"
         },
         "data_description": {
-          "bridge_cache_minutes": "Mantém a última medição numérica visível após o recebimento. As automações também recebem valores em cache. Use 0 para exigir leituras recentes. Somente no modo MUST Bridge."
+          "bridge_cache_minutes": "Somente MUST Bridge. Use -1 para manter a última leitura até a próxima, 0 para exigir dados recentes ou 1–60 para limitar o tempo em minutos. As automações também recebem valores em cache."
         }
       },
       "udp": {

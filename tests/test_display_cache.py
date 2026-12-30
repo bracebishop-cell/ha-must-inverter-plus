@@ -91,3 +91,24 @@ class DisplayCacheTest(unittest.TestCase):
         self.sensor._inverter.identity.conflict = False
         self.sensor._inverter._bridge_mode = False
         self.assertFalse(self.sensor.available)
+
+    def test_unlimited_keeps_measurements_across_long_silence(self):
+        h, s = self.health, self.sensor
+        h.cache_seconds = -60
+        self.assertFalse(s.available)
+        h.success("25201/26", ["PLoad"], 8.5)
+        timestamp = s.extra_state_attributes["last_received_utc"]
+        for self.now in (10, 60, 300, 3600, 86400):
+            h.fail("25201/26", "Modbus 11")
+            h.finish(False, False)
+            self.assertTrue(s.available)
+            self.assertEqual(s.native_value, 1850)
+            self.assertTrue(s.extra_state_attributes["cached"])
+            self.assertNotIn("cache_expires_utc", s.extra_state_attributes)
+            self.assertEqual(s.extra_state_attributes["last_received_utc"], timestamp)
+        self.assertEqual(h.state("PLoad"), "stale")
+        self.assertEqual(h.diagnostics()["communication"], "offline")
+        s._inverter.data["PLoad"] = 234
+        h.success("25201/26", ["PLoad"], 8.5)
+        self.assertEqual(s.native_value, 234)
+        self.assertFalse(s.extra_state_attributes["cached"])

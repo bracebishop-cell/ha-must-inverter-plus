@@ -6,13 +6,13 @@
 
 This repository is packaged for installation through **Marketplace** as a custom repository.
 
-## v1.0.7 · Keep dashboard readings through short outages
+## v1.0.7 · Keep dashboard readings through outages
 
-Update through HACS and restart Home Assistant. Keep your existing entry and Windows Bridge. Under Configure → TCP, **Bridge reading cache (minutes)** defaults to 5 on existing and new Bridge entries. Choose 0 to require fresh measurements, or 1–60 minutes to retain the last numeric value. The limit runs from the latest successful Home Assistant receipt for each measurement. Repeated errors never extend it. The cache starts empty after restart or reload.
+Update through HACS and restart Home Assistant. Keep your existing entry and Windows Bridge. Under Configure → TCP, **Bridge reading cache (minutes)** defaults to **-1** on existing and new Bridge entries. This keeps each numeric reading until its next successful update with no time limit. Choose 0 to require fresh measurements, or 1–60 minutes to retain the last numeric value. A timed limit runs from the latest successful Home Assistant receipt for each measurement. Repeated errors never extend it. The cache starts empty after restart or reload.
 
-**Automation warning** — the same numeric state is visible to dashboards, statistics and automations. A displayed power value may be minutes old. For decisions such as switching a geyser, check that the sensor attribute `freshness` equals `fresh` as well as checking its value. Use 0 if an automation requires live readings and cannot check freshness. Faults, operating modes, relay states and overload indications continue to require fresh data.
+**Automation warning** — the same numeric state is visible to dashboards, statistics and automations. A displayed power value may be hours old. For decisions such as switching a geyser, check that the sensor attribute `freshness` equals `fresh` as well as checking its value. Use 0 if an automation requires live readings and cannot check freshness. Faults, operating modes, relay states and overload indications continue to require fresh data.
 
-Add the **Delayed readings** diagnostic to your dashboard to see which readings have aged. Inspect a measurement's `cached`, `freshness`, `last_received_utc` and `cache_expires_utc` attributes. Cached readings remain delayed or stale until the next successful read. The age is measured from receipt by Home Assistant, which can be later than the USB sample. No cached value is written back to the inverter.
+Add the **Delayed readings** diagnostic to your dashboard to see which readings have aged. Inspect a measurement's `cached`, `freshness`, `last_received_utc` and, for timed caching, `cache_expires_utc` attributes. Cached readings remain delayed or stale until the next successful read. The age is measured from receipt by Home Assistant, which can be later than the USB sample. No cached value is written back to the inverter.
 
 ## v1.0.6 · Bridge identity and partial startup
 
@@ -36,7 +36,7 @@ Update through HACS, restart Home Assistant and retain your existing entry. Remo
 
 The first failure opens an incident. Further failures are grouped into five-minute summaries. Recovery requires three complete polls and successful reads of the affected blocks. Empty polls trigger a 2, 4, then 8 second minimum retry delay starting with the third miss. The next poll runs on the configured timer. Partial data resets the delay.
 
-In Bridge mode, fast readings lose freshness after 8.5 seconds, full readings after 35 seconds, or earlier if their source fails. Static identity stays separate. Cached measurements become unavailable at the configured limit. Check the Windows dashboard for the USB sample age.
+In Bridge mode, fast readings lose freshness after 8.5 seconds, full readings after 35 seconds, or earlier if their source fails. Static identity stays separate. Only timed caches expire automatically. Check the Windows dashboard for the USB sample age.
 
 ## MUST Bridge for PV1900
 

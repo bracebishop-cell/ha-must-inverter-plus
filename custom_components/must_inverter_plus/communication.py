@@ -75,13 +75,13 @@ class Communication:
         if now < deadline:
             return "fresh"
         age = now - start
-        if age >= (self.cache_seconds or 300):
+        if self.cache_seconds >= 0 and age >= (self.cache_seconds or 300):
             return "unavailable"
         return "delayed" if age < 60 else "stale"
 
     def can_display(self, key):
         """Keep the original HA receipt time, even across repeated failures."""
-        return self.cache_seconds > 0 and self.state(key) in ("delayed", "stale")
+        return self.cache_seconds != 0 and self.state(key) in ("delayed", "stale")
 
     def changed(self):
         for key in self.receipts:
@@ -95,7 +95,7 @@ class Communication:
         info = {"freshness": status}
         if key in self.receipts:
             info["last_received_utc"] = self.receipts[key][2].isoformat()
-            if self.cache_seconds:
+            if self.cache_seconds > 0:
                 expires = self.receipts[key][2] + timedelta(seconds=self.cache_seconds)
                 info["cache_expires_utc"] = expires.isoformat()
             if status in ("delayed", "stale"):

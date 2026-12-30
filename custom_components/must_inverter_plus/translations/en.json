@@ -45,7 +45,7 @@
           "bridge_cache_minutes": "Bridge reading cache (minutes)"
         },
         "data_description": {
-          "bridge_cache_minutes": "Keeps the last numeric measurement visible for this many minutes after receipt. Cached values are also visible to automations. Use 0 for fresh readings only. Applies to MUST Bridge only."
+          "bridge_cache_minutes": "MUST Bridge only. Use -1 to keep the last reading until replaced, 0 for fresh readings only, or 1–60 for a time limit in minutes. Automations also see cached values."
         }
       },
       "udp": {
@@ -120,7 +120,7 @@
           "bridge_cache_minutes": "Bridge reading cache (minutes)"
         },
         "data_description": {
-          "bridge_cache_minutes": "Keeps the last numeric measurement visible for this many minutes after receipt. Cached values are also visible to automations. Use 0 for fresh readings only. Applies to MUST Bridge only."
+          "bridge_cache_minutes": "MUST Bridge only. Use -1 to keep the last reading until replaced, 0 for fresh readings only, or 1–60 for a time limit in minutes. Automations also see cached values."
         }
       },
       "udp": {

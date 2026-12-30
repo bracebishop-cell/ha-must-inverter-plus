@@ -218,7 +218,7 @@ class MustInverter:
         self._bridge_mode = _bridge(entry)
         self.health = Communication(_LOGGER)
         if self._bridge_mode:
-            self.health.cache_seconds = 60 * int(entry.options.get("bridge_cache_minutes", 5))
+            self.health.cache_seconds = 60 * int(entry.options.get("bridge_cache_minutes", -1))
         self.identity = None
         self._expiry_cancel = None
         # Check both data and options
