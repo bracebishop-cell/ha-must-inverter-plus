@@ -7,6 +7,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/bridge/SHA256SUMS'
       - '.github/workflows/release-*.yml'
       - '.github/workflows/attach-bridge.yml'
   workflow_dispatch:
