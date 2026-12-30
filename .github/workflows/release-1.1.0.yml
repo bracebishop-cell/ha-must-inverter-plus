@@ -1,0 +1,18 @@
+name: Publish MUST Inverter Plus v1.1.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-1.1.0.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'bracebishop-cell/ha-must-inverter-plus' && github.event.before == '72d3d73f5d702c59276d76776900f7e943306ec4'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish validated integration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1.0 --repo bracebishop-cell/ha-must-inverter-plus --target 72d3d73f5d702c59276d76776900f7e943306ec4 --title 'MUST Inverter Plus v1.1.0' --notes 'Optional authenticated WebSocket updates with Windows MUST Bridge 0.5.0. Update Bridge separately, copy its pairing key and configure the existing Plus entry for MUST Bridge on port 1504. The service controls USB polling and pushes original sample timestamps. Last numeric values remain visible during outages for the session. Require freshness equal to fresh for live automation decisions. Use only on a trusted LAN because readings are unencrypted. Direct Modbus modes remain available.'
+          gh release view v1.1.0 --repo bracebishop-cell/ha-must-inverter-plus --json url,isDraft,isPrerelease
