@@ -1,5 +1,6 @@
 {
   "name": "MUST Inverter Plus",
   "homeassistant": "2024.6.0",
-  "render_readme": true
+  "render_readme": true,
+  "content_in_root": false
 }

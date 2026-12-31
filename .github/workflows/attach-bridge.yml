@@ -2,14 +2,10 @@ name: Attach Windows Bridge installer
 on:
   release:
     types: [published]
-  # Releases created using GITHUB_TOKEN do not emit a second workflow event.
-  # Follow the existing versioned publisher and wait for its release to appear.
   push:
     branches: [main]
     paths:
       - '.github/bridge/SHA256SUMS'
-      - '.github/workflows/release-*.yml'
-      - '.github/workflows/attach-bridge.yml'
   workflow_dispatch:
     inputs:
       tag:

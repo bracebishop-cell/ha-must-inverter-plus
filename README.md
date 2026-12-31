@@ -1,14 +1,33 @@
-<img src="custom_components/must_inverter_plus/brand/icon.png" alt="MUST Inverter Plus icon" width="96">
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/bracebishop-cell/ha-must-inverter-plus/main/custom_components/must_inverter_plus/brand/icon.png" width="88" height="88" alt="MUST Inverter Plus icon">
 
 # MUST Inverter Plus
 
-**MUST Inverter Plus** is Brace Bishop's independent Home Assistant integration for MUST hybrid inverters. It is based on the [MUST inverter Home Assistant integration](https://github.com/mukaschultze/ha-must-inverter) by [mukaschultze](https://github.com/mukaschultze). It talks to MUST hybrid inverters locally over Modbus (serial/RS485, TCP or UDP) and runs fully local-first, with no cloud.
+**Track solar production, battery charge and load from your MUST inverter.**
 
-This repository is packaged for installation through **Marketplace** as a custom repository.
+[![Latest release](https://img.shields.io/github/v/release/bracebishop-cell/ha-must-inverter-plus?color=df3627&label=release)](https://github.com/bracebishop-cell/ha-must-inverter-plus/releases/latest)
+[![Home Assistant](https://img.shields.io/badge/Home_Assistant-2024.6%2B-168abb)](https://www.home-assistant.io/)
+[![Integration checks](https://github.com/bracebishop-cell/ha-must-inverter-plus/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/bracebishop-cell/ha-must-inverter-plus/actions/workflows/release.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-228666)](LICENSE)
+
+[![Install via Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bracebishop-cell&repository=ha-must-inverter-plus&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bracebishop-cell&repository=ha-must-inverter-plus&category=integration)
+
+[Quick start](#quick-start) · [Setup](docs/setup.md) · [Updates](docs/updates.md) · [Troubleshooting](docs/troubleshooting.md) · [Releases](https://github.com/bracebishop-cell/ha-must-inverter-plus/releases)
+
+</div>
+
+## Quick start
+
+1. Install **MUST Inverter Plus** through Marketplace or HACS and restart Home Assistant.
+2. Choose the transport in the [setup guide](docs/setup.md). For a Windows-connected PV1900, download the compatible **MUST Bridge** installer from [Releases](https://github.com/bracebishop-cell/ha-must-inverter-plus/releases/latest).
+3. Add the integration under **Settings → Devices & services**. For an existing installation, configure the same entry to preserve its entity history.
+4. Check the last successful reading before relying on load or battery measurements. [Diagnose a connection](docs/troubleshooting.md).
 
 ## v1.1.0 · MUST Bridge push
 
-The Windows Bridge 0.5.0 service schedules every USB read. Plus receives authenticated WebSocket snapshots on connection and after successful reads. Status heartbeats carry the original acquisition times. Home Assistant reconnects automatically and sends no polling requests in this mode.
+The Windows Bridge service (0.5.0 or later) schedules every USB read. Plus receives authenticated WebSocket snapshots on connection and after successful reads. Status heartbeats carry the original acquisition times. Home Assistant reconnects automatically and sends no polling requests in this mode.
 
 1. Stop the single-register test. Update the separate Windows service with Setup.exe and choose **Copy pairing key**.
 2. Update Plus through HACS and restart Home Assistant. Open **Settings → Devices & services → MUST Inverter Plus → Configure** on the existing entry. Keep its name and select **MUST Bridge (WebSocket)**.
@@ -17,25 +36,13 @@ The Windows Bridge 0.5.0 service schedules every USB read. Plus receives authent
 
 Only use a trusted private LAN. The pairing key authenticates the stream and messages. Readings are unencrypted. Keep the key and HA backups private. The service restricts access to the configured HA address. Never forward its ports to the internet. Direct Modbus modes remain available. To switch back, configure TCP with the original host, port 1502, unit and Bridge profile. The settings below apply to Modbus TCP.
 
-## v1.0.7 · Keep dashboard readings through outages
-
-Update through HACS and restart Home Assistant. Keep your existing entry and Windows Bridge. Under Configure → TCP, **Bridge reading cache (minutes)** defaults to **-1** on existing and new Bridge entries. This keeps each numeric reading until its next successful update with no time limit. Choose 0 to require fresh measurements, or 1–60 minutes to retain the last numeric value. A timed limit runs from the latest successful Home Assistant receipt for each measurement. Repeated errors never extend it. The cache starts empty after restart or reload.
-
-**Automation warning** — the same numeric state is visible to dashboards, statistics and automations. A displayed power value may be hours old. For decisions such as switching a geyser, check that the sensor attribute `freshness` equals `fresh` as well as checking its value. Use 0 if an automation requires live readings and cannot check freshness. Faults, operating modes, relay states and overload indications continue to require fresh data.
-
-Add the **Delayed readings** diagnostic to your dashboard to see which readings have aged. Inspect a measurement's `cached`, `freshness`, `last_received_utc` and, for timed caching, `cache_expires_utc` attributes. Cached readings remain delayed or stale until the next successful read. The age is measured from receipt by Home Assistant, which can be later than the USB sample. No cached value is written back to the inverter.
-
-## v1.0.6 · Bridge identity and partial startup
-
-Back up Home Assistant, then update MUST Inverter Plus through HACS and restart Home Assistant. Keep the existing entry, host, port and unit ID. If you use the separate Windows MUST Bridge, update it to 0.4.3 first. For manual installation copy the custom_components/must_inverter_plus directory into /config/custom_components/.
-
-Bridge mode restores only static identification from Home Assistant storage, keyed to this entry, host, port and unit. On first upgrade a single existing serial in the device registry can supply the original entity IDs. When neither is available a valid identity is required once. With an established serial the integration can create entities while individual reads fail. The TCP connection must still work. Missing measurements remain unavailable. The serial is checked via the Bridge TCP cache on each poll. A cache hit does not mean a new USB response. No change to direct serial, UDP or standard TCP polling is intended.
-
-A serial mismatch suspends publication and logs an error. Check the cable and device first. Only accept a genuine replacement in the Windows wizard, then configure a separate HA entry for the replacement so it has its own history. Never reuse a cached serial for a different unit. Keep the original entry for the same inverter. An unreported swap on the same USB adapter can only be detected when the hardware returns identification. Keep dependent automation paused until the physical unit is verified after any cabling changes.
+[Previous Bridge release notes](docs/previous-versions.md)
 
 ## Communication health
 
-Update through HACS, restart Home Assistant and retain your existing entry. Remove any temporary `critical` log override for this integration to see the initial warning and summaries. Recovery is logged at info level.
+With WebSocket push, the Windows service reports USB successes, failures and acquisition timestamps. A reconnect can deliver an older sample. Check the sensor's `usb_acquired_utc`, `freshness` and `cached` attributes before using it in an automation.
+
+### Direct and Modbus TCP diagnostics
 
 | Diagnostic | Meaning |
 | --- | --- |
@@ -51,7 +58,7 @@ In Bridge mode, fast readings lose freshness after 8.5 seconds, full readings af
 
 ## MUST Bridge for PV1900
 
-Use this version with the Windows MUST Bridge service v0.3.2 (earlier compatible read-only profiles remain supported). The Windows service owns the USB connection. Install the integration on Home Assistant, restart Home Assistant and keep the existing Plus entry. Only one program should poll the physical inverter.
+Use WebSocket push on **1504** for Bridge 0.5.0 and later. The service controls polling. Choose the following TCP profile only if you need the Modbus fallback.
 
 In **Settings → Devices & services → MUST Inverter Plus → Configure**, choose PV1900 and TCP. Use the Windows host's LAN address, port **1502**, and the same device ID as the service. Leave the TCP profile on **Automatic**. The Windows service is distributed separately.
 
@@ -65,7 +72,7 @@ In **Settings → Devices & services → MUST Inverter Plus → Configure**, cho
 
 Bridge mode reads identification words 20000–20005 and eight approved telemetry ranges. It skips charger settings, calibration and inverter controls, loads sensor and binary sensor platforms only, and refuses writes. On the Windows diagnostics page the six-word identity count should rise and the legacy 17-word count should stop increasing. Counters are cumulative. If USB timeouts continue, export the bridge log. This update corrects the request format and cannot restore a silent USB connection.
 
-## ✅ Works alongside the upstream integration
+## Works alongside the upstream integration
 
 MUST Inverter Plus uses its own integration domain, **`must_inverter_plus`**, and lives in its own folder, `custom_components/must_inverter_plus`.
 
@@ -77,13 +84,13 @@ MUST Inverter Plus uses its own integration domain, **`must_inverter_plus`**, an
 - Both integrations poll the same inverter if you point them at the same serial port or Modbus gateway. Most USB/RS485 adapters and Wi-Fi dongles only allow one connection at a time, so running both against one inverter at once can cause read errors. Disable or remove one of them if you see communication errors.
 - If you see connection or read errors, it is recommended to disable or remove the upstream integration's config entry for the same inverter.
 
-## ⚠️ Breaking change in v1.0.0
+## Breaking change in v1.0.0
 
 Earlier versions of this repository (v0.3.0, "MUST Inverter (Custom)") used the upstream domain `must_inverter`. v1.0.0 renames the domain to `must_inverter_plus`. If you installed v0.3.0, remove it, install MUST Inverter Plus, and add the integration fresh. Its entity IDs will be different.
 
 If you installed v0.3.0, **delete the old `custom_components/must_inverter` folder after updating**. The Marketplace leaves that folder behind when the repository is updated, and while it is there it clashes with the upstream `must_inverter` integration. Then restart Home Assistant.
 
-## ⚠️ Safety note
+## Safety note
 
 **Never read MUST registers 10009–10100 or 20017–20100.** Reading those ranges can shut the inverter down immediately, and the charger may stop working afterwards (all registers return zeroes). Recovery requires disconnecting grid, batteries and PV and restarting the inverter. Do not add polling or scans that cover these ranges, for example with a generic Modbus sensor.
 
@@ -114,3 +121,9 @@ python3 -m unittest discover -s tests
 - Custom modifications: Brace Bishop (@bracebishop-cell).
 
 Licensed under the MIT License, the same as upstream. See [LICENSE](LICENSE).
+
+## Installation and support
+
+For a manual install, open [Releases](https://github.com/bracebishop-cell/ha-must-inverter-plus/releases) and follow the [installation and rollback guide](docs/updates.md). To register the repository manually, use `https://github.com/bracebishop-cell/ha-must-inverter-plus` with category **Integration**.
+
+[Add MUST Inverter Plus to Home Assistant](https://my.home-assistant.io/redirect/config_flow_start/?domain=must_inverter_plus) · [Report a problem](https://github.com/bracebishop-cell/ha-must-inverter-plus/issues/new/choose) · [Development checks](AGENTS.md)
